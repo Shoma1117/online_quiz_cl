@@ -1,172 +1,166 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Online Quiz - インサイダーゲームのNext.jsクライアント（TDD開発）
 
-## Project Overview
+## 📍 クイックリファレンス
 
-Online Quiz - インサイダーゲーム（人狼系推理ゲーム）のNext.jsクライアント。
+| ドキュメント | パス | 内容 |
+|-------------|------|------|
+| **GitHub Issues** | `gh issue list` | 今やるべきタスク（様書より優先） |
+| **仕様書** | `docs/specs/client-tdd/spec.md` | 要件・受け入れ基準 |
+| **API型** | `docs/specs/client-tdd/contracts/websocket-messages.ts` | WebSocket型定義 |
+| **データモデル** | `docs/specs/client-tdd/data-model.md` | エンティティ定義 |
+| **タスク詳細** | `docs/specs/client-tdd/tasks.md` | 各Issueの詳細タスク |
 
-- **バックエンド**: C++ WebSocketサーバー（別リポジトリ: `/mnt/c/Online_Quiz/Server`）
-- **プレイヤー数**: 3-4人
-- **役職**: インサイダー1人、市民2-3人
-- **ゲームフロー**: 待機 → 役職発表 → 質問フェーズ(180秒) → 投票フェーズ(60秒) → 結果
+## 🎫 Issue駆動開発
 
-## Architecture
+### 作業開始時
+```bash
+# 1. 最新化
+git checkout develop && git pull
+
+# 2. 次のIssue確認
+gh issue list --state open --limit 10
+gh issue view <番号>
+
+# 3. ブランチ作成
+git checkout -b feature/issue-<番号>
+```
+
+### 作業フロー
+```
+1. Issue確認 → gh issue view <番号>
+2. ブランチ作成 → feature/issue-<番号>
+3. TDD実施（下記参照）
+4. コミット（1機能 or 1テストごとに細かく）
+5. PR作成 → closes #<番号> を含める
+6. developにマージ → ブランチ削除
+```
+
+### PR作成
+```bash
+gh pr create --title "[#<番号>] タイトル" --body "closes #<番号>"
+```
+
+### 作業完了後
+```bash
+git checkout develop && git pull
+git branch -d feature/issue-<番号>
+```
+
+### Issue一覧 (35件)
+
+| Phase | Issues | 内容 |
+|-------|--------|------|
+| 1 | #1-#3 | セットアップ |
+| 2 | #4-#8 | 基盤実装（handlers, stores, hooks） |
+| 3 | #9-#10 | ニックネーム設定 |
+| 4 | #11-#14 | ルーム管理 |
+| 5 | #15-#17 | チャット |
+| 6 | #18-#19 | 待機室 |
+| 7 | #20-#21 | 役職割り当て |
+| 8 | #22-#23 | 質問フェーズ |
+| 9 | #24 | 投票フェーズ |
+| 10 | #25 | 結果表示 |
+| 11 | #26-#28 | エラーハンドリング |
+| 12 | #29-#31 | E2Eテスト |
+| 13 | #32-#35 | 仕上げ |
+
+**次のIssue**: #1 → #2 → #3 → #4... の順で進める
+
+## 🌿 ブランチ戦略
 
 ```
-Cloudflare
-├── Pages (Next.js)     → example.com
-└── Tunnel → EC2        → game.example.com (WebSocket)
+main ─────────────────●─────────────────●─────→ (本番: Cloudflare Pages)
+                      ↑                 ↑
+develop ─●─●─●────────●─●─●─●─●─────────●─────→ (開発統合)
+          │ │ │         │ │ │ │ │
+          #1 #2 #3      #4 #5 #6 #7 #8
+          Phase 1       Phase 2
 ```
 
-**Tech Stack:**
-- Next.js 15 (App Router)
-- TypeScript
-- Tailwind CSS + shadcn/ui
-- Zustand (状態管理)
-- Cloudflare Pages (ホスティング)
+| ブランチ | 役割 | マージタイミング |
+|---------|------|-----------------|
+| `feature/issue-N` | 個別Issue作業 | 完了後 → develop |
+| `develop` | 開発統合 | Phase完了 or 安定時 → main |
+| `main` | 本番リリース | push時 → Cloudflare自動デプロイ |
 
-## Build Commands
+## 🧪 TDDフロー
+
+```
+1. テスト書く (Red)     → npm run test で失敗確認
+2. 最小実装 (Green)     → テストが通る最小コード
+3. リファクタ (Refactor) → きれいにする
+4. 品質チェック         → npm run lint && npm run build
+5. コミット            → 1機能/1テストごとに細かく
+6. 繰り返し
+```
+
+### コミット前チェック
+```bash
+npm run lint && npm run build && npm run test:ci
+```
+
+### UI実装時（任意）
+```bash
+npm run dev  # localhost:3000 で目視確認
+```
+
+## コマンド
 
 ```bash
-npm run dev              # 開発サーバー起動 (localhost:3000)
-npm run build            # 本番ビルド
-npm run lint             # ESLint実行
-npm run pages:build      # Cloudflare Pages用ビルド
-npm run pages:preview    # Cloudflare Pagesローカルプレビュー
-npm run pages:deploy     # Cloudflare Pagesデプロイ
+# TDD開発
+npm run test          # watchモード（メイン）
+npm run test:ci       # カバレッジ確認
+
+# ビルド・確認
+npm run dev           # 開発サーバー
+npm run lint          # Lint
+npm run build         # ビルド確認
 ```
 
-## Test Commands
+## カバレッジ目標
+
+| 対象 | 目標 | ファイル |
+|------|------|---------|
+| ハンドラ | 100% | `lib/websocket/handlers.ts` |
+| Store | 90%+ | `stores/*.ts` |
+| Hooks | 80%+ | `hooks/*.ts` |
+| UI | 70%+ | `components/**/*.tsx` |
+
+## プロジェクト構造
+
+```
+src/
+├── app/                    # Next.js App Router
+├── components/
+│   ├── ui/                 # shadcn/ui
+│   ├── lobby/              # ロビー系
+│   └── game/               # ゲーム系
+├── hooks/                  # カスタムフック
+├── stores/                 # Zustand stores
+├── lib/websocket/          # WebSocket関連
+└── types/                  # 型定義
+```
+
+## 技術スタック
+
+- Next.js 15.5.2 (App Router) + React 19
+- TypeScript 5.x
+- Zustand 5.x（状態管理）
+- Tailwind CSS 4.x + shadcn/ui
+- Vitest + Testing Library + Playwright
+- Cloudflare Pages
+
+## 環境変数
 
 ```bash
-npm run test             # Vitest実行（watchモード）
-npm run test:watch       # Vitest watchモード
-npm run test:ci          # CI用テスト実行（カバレッジ付き）
-npm run test:ui          # Vitest UI
-npm run e2e              # Playwright E2Eテスト
-npm run e2e:ui           # Playwright UI
+NEXT_PUBLIC_WS_URL=ws://localhost:8080      # dev
+NEXT_PUBLIC_WS_URL=wss://api.min-sider.com  # prod
 ```
 
-## TDD Development
+## メモ
 
-このプロジェクトはTDD（テスト駆動開発）で進める。
-
-**テスト対象の優先度:**
-1. `lib/websocket/handlers.ts` - メッセージハンドラ（純粋関数、100%カバレッジ目標）
-2. `stores/*.ts` - Zustand stores（状態遷移、90%+カバレッジ目標）
-3. `hooks/*.ts` - カスタムフック（80%+カバレッジ目標）
-4. `components/**/*.tsx` - UIコンポーネント（70%+カバレッジ目標）
-
-**テストファイル配置:**
-- ユニットテスト: 対象ファイルと同じディレクトリに `*.test.ts(x)`
-- E2Eテスト: `e2e/` ディレクトリ
-
-## WebSocket Protocol
-
-サーバー: `ws://localhost:8080` (dev) / `wss://game.example.com` (prod)
-
-### Client → Server Messages
-
-| type | payload | 説明 |
-|------|---------|------|
-| `SET_NAME` | `{ nickName }` | ニックネーム設定 |
-| `CREATE_ROOM` | `{ roomName, category }` | ルーム作成 |
-| `JOIN_ROOM` | `{ roomId }` | ルーム参加 |
-| `GET_ROOM_LIST` | - | ルーム一覧取得 |
-| `LEAVE_ROOM` | - | ルーム退出 |
-| `START_GAME` | - | ゲーム開始(ホストのみ) |
-| `ASK_QUESTION` | `{ question }` | LLMに質問 |
-| `SUBMIT_ANSWER` | `{ answer }` | お題の回答 |
-| `VOTE_INSIDER` | `{ targetPlayerId }` | インサイダー投票 |
-| `RESTART_GAME` | - | ゲーム再開 |
-
-### Server → Client Messages
-
-| type | payload | 説明 |
-|------|---------|------|
-| `NAME_SET` | - | 名前設定完了 |
-| `ROOM_CREATED` | `{ roomId, roomName }` | ルーム作成完了 |
-| `ROOM_LIST` | `{ rooms[] }` | ルーム一覧 |
-| `PLAYER_JOINED` | `{ playerName, playerList }` | プレイヤー参加 |
-| `PLAYER_LEFT` | `{ playerName }` | プレイヤー退出 |
-| `GAME_STARTED` | `{ playerList }` | ゲーム開始 |
-| `ROLE_ASSIGNED` | `{ role, topic? }` | 役職割り当て(インサイダーのみtopic付き) |
-| `LLM_ANSWER` | `{ question, answer }` | LLM回答 |
-| `ANSWER_RESULT` | `{ correct, playerNickName, correctAnswer? }` | 回答結果 |
-| `VOTING_STARTED` | `{ timeLimit, votablePlayers }` | 投票開始 |
-| `VOTE_ACCEPTED` | `{ playerId }` | 投票受付 |
-| `GAME_ENDED` | `{ insiderCaught, winnerTeam, insiderNickName, votes }` | ゲーム終了 |
-
-### Error Messages
-
-`ROOM_NOT_FOUND`, `ROOM_MAX_PLAYERS`, `NOT_HOST`, `NOT_IN_ROOM`, `YOU_IN_ROOM`, `NOT_SET_NAME`, `NOT_QUESTIONING_PHASE`, `ALREADY_ANSWERED`, `EMPTY_ANSWER`, `NOT_VOTING_PHASE`, `INVALID_VOTE_TARGET`, `ALREADY_VOTED`, `INSUFFICIENT_PLAYERS`
-
-## Project Structure
-
-```
-client/
-├── src/
-│   ├── app/                    # Next.js App Router
-│   │   ├── layout.tsx         # WebSocket Provider含む
-│   │   ├── page.tsx           # 名前入力画面
-│   │   ├── lobby/page.tsx     # ルーム一覧
-│   │   └── room/[roomId]/page.tsx  # ゲームルーム
-│   │
-│   ├── components/
-│   │   ├── ui/                # shadcn/ui
-│   │   ├── lobby/             # RoomList, CreateRoomModal
-│   │   └── game/              # WaitingRoom, QuestionPhase, VotingPhase, etc.
-│   │
-│   ├── hooks/
-│   │   └── useWebSocket.ts    # WebSocket接続管理
-│   │
-│   ├── stores/                # Zustand stores
-│   │   ├── connectionStore.ts
-│   │   ├── userStore.ts
-│   │   ├── roomStore.ts
-│   │   └── gameStore.ts
-│   │
-│   ├── lib/
-│   │   └── websocket/
-│   │       ├── client.ts      # WebSocketクライアント
-│   │       └── handlers.ts    # メッセージハンドラ
-│   │
-│   └── types/                 # 型定義
-│
-├── wrangler.toml              # Cloudflare Pages設定
-└── next.config.ts
-```
-
-## State Management (Zustand)
-
-- **connectionStore**: WebSocket接続状態
-- **userStore**: ニックネーム、セッションID
-- **roomStore**: 現在のルーム、ルーム一覧、プレイヤーリスト
-- **gameStore**: フェーズ、役職、お題、タイマー、投票状態
-
-## Environment Variables
-
-```bash
-NEXT_PUBLIC_WS_URL=ws://localhost:8080  # dev
-NEXT_PUBLIC_WS_URL=wss://game.example.com  # prod
-```
-
-## Game Phases
-
-1. **WAITING** - プレイヤー待機（3-4人必要）
-2. **ROLE_ASSIGNING** - 役職割り当て
-3. **QUESTIONING** - LLMに質問してお題を推理（180秒）
-4. **VOTING** - インサイダーを投票で特定（60秒）
-5. **RESULTS** - 勝敗発表
-
-## WebSocket Ping (Cloudflare対応)
-
-Cloudflareのアイドルタイムアウト(100秒)対策として、30秒ごとにPingを送信すること。
-
-## Active Technologies
-- TypeScript 5.x + Next.js 15.5.2 (App Router), React 19, Zustand 5.x, Tailwind CSS 4.x, shadcn/ui (001-client-tdd)
-- localStorage（セッションID保存のみ） (001-client-tdd)
-
-## Recent Changes
-- 001-client-tdd: Added TypeScript 5.x + Next.js 15.5.2 (App Router), React 19, Zustand 5.x, Tailwind CSS 4.x, shadcn/ui
+- WebSocketプロトコル詳細 → `contracts/websocket-messages.ts` 参照
+- 30秒Ping必須（Cloudflare 100秒タイムアウト対策）
+- バックエンド: C++ WebSocketサーバー（別リポジトリ）
