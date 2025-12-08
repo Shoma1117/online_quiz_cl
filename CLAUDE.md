@@ -27,6 +27,8 @@ gh issue view <番号>
 git checkout -b feature/issue-<番号>
 ```
 
+- 一度のセッションで一つのissueのみを処理すること。issueごとにコンテキストを分ける方針。
+
 ### 作業フロー
 ```
 1. Issue確認 → gh issue view <番号>
@@ -35,6 +37,7 @@ git checkout -b feature/issue-<番号>
 4. コミット（1機能 or 1テストごとに細かく）
 5. PR作成 → closes #<番号> を含める
 6. developにマージ → ブランチ削除
+7. issueをクローズ
 ```
 
 ### PR作成
