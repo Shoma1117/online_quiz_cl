@@ -163,3 +163,10 @@ NEXT_PUBLIC_WS_URL=wss://game.example.com  # prod
 ## WebSocket Ping (Cloudflare対応)
 
 Cloudflareのアイドルタイムアウト(100秒)対策として、30秒ごとにPingを送信すること。
+
+## Active Technologies
+- TypeScript 5.x + Next.js 15.5.2 (App Router), React 19, Zustand 5.x, Tailwind CSS 4.x, shadcn/ui (001-client-tdd)
+- localStorage（セッションID保存のみ） (001-client-tdd)
+
+## Recent Changes
+- 001-client-tdd: Added TypeScript 5.x + Next.js 15.5.2 (App Router), React 19, Zustand 5.x, Tailwind CSS 4.x, shadcn/ui

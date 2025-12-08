@@ -47,3 +47,12 @@ next-env.d.ts
 
 # Misc
 *.pem
+
+# AI/Tool Configurations
+.claude/
+.serena/
+.specify/
+
+# Credentials (never commit)
+*_api.txt
+credentials*.json
