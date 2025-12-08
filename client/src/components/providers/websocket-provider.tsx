@@ -19,8 +19,13 @@ import {
 } from 'react'
 import { WebSocketClient } from '@/lib/websocket/client'
 import { createMessageHandlers, type MessageCallbacks } from '@/lib/websocket/handlers'
-import type { ClientMessage } from '@/types/websocket'
+import type { ClientMessage, ServerMessage } from '@/types/websocket'
 import { useConnectionStore } from '@/stores/connectionStore'
+
+/**
+ * メッセージ購読コールバックの型
+ */
+type MessageSubscriber = (message: ServerMessage) => void
 
 /**
  * WebSocketコンテキストの値の型
@@ -34,6 +39,10 @@ interface WebSocketContextValue {
   send: (message: ClientMessage) => void
   /** 接続済みかどうか */
   isConnected: boolean
+  /** メッセージタイプを購読 */
+  subscribe: (type: string, callback: MessageSubscriber) => void
+  /** 購読を解除 */
+  unsubscribe: (type: string, callback: MessageSubscriber) => void
 }
 
 const WebSocketContext = createContext<WebSocketContextValue | null>(null)
@@ -66,16 +75,102 @@ export function WebSocketProvider({
   callbacks = {},
 }: WebSocketProviderProps) {
   const clientRef = useRef<WebSocketClient | null>(null)
+  const subscribersRef = useRef<Map<string, Set<MessageSubscriber>>>(new Map())
   const status = useConnectionStore((state) => state.status)
+
+  // 購読者に通知するハンドラを作成
+  const notifySubscribers = useCallback((message: ServerMessage) => {
+    const messageType = message.type
+    const subscribers = subscribersRef.current.get(messageType)
+    if (subscribers) {
+      subscribers.forEach((callback) => callback(message))
+    }
+  }, [])
 
   // クライアントの遅延初期化
   const getClient = useCallback(() => {
     if (!clientRef.current) {
-      const handlers = createMessageHandlers(callbacks)
+      // 全てのメッセージタイプに対してsubscribersに通知するコールバックを追加
+      const enhancedCallbacks: MessageCallbacks = {
+        ...callbacks,
+        onNameSet: (msg) => {
+          callbacks.onNameSet?.(msg)
+          notifySubscribers(msg)
+        },
+        onRoomList: (msg) => {
+          callbacks.onRoomList?.(msg)
+          notifySubscribers(msg)
+        },
+        onRoomCreated: (msg) => {
+          callbacks.onRoomCreated?.(msg)
+          notifySubscribers(msg)
+        },
+        onPlayerJoined: (msg) => {
+          callbacks.onPlayerJoined?.(msg)
+          notifySubscribers(msg)
+        },
+        onPlayerLeft: (msg) => {
+          callbacks.onPlayerLeft?.(msg)
+          notifySubscribers(msg)
+        },
+        onLeftRoom: (msg) => {
+          callbacks.onLeftRoom?.(msg)
+          notifySubscribers(msg)
+        },
+        onRoomWillDelete: (msg) => {
+          callbacks.onRoomWillDelete?.(msg)
+          notifySubscribers(msg)
+        },
+        onRoomDeleted: (msg) => {
+          callbacks.onRoomDeleted?.(msg)
+          notifySubscribers(msg)
+        },
+        onGameStarted: (msg) => {
+          callbacks.onGameStarted?.(msg)
+          notifySubscribers(msg)
+        },
+        onRoleAssigned: (msg) => {
+          callbacks.onRoleAssigned?.(msg)
+          notifySubscribers(msg)
+        },
+        onLLMAnswer: (msg) => {
+          callbacks.onLLMAnswer?.(msg)
+          notifySubscribers(msg)
+        },
+        onAnswerResult: (msg) => {
+          callbacks.onAnswerResult?.(msg)
+          notifySubscribers(msg)
+        },
+        onVotingStarted: (msg) => {
+          callbacks.onVotingStarted?.(msg)
+          notifySubscribers(msg)
+        },
+        onVoteAccepted: (msg) => {
+          callbacks.onVoteAccepted?.(msg)
+          notifySubscribers(msg)
+        },
+        onGameEnded: (msg) => {
+          callbacks.onGameEnded?.(msg)
+          notifySubscribers(msg)
+        },
+        onGameRestarted: (msg) => {
+          callbacks.onGameRestarted?.(msg)
+          notifySubscribers(msg)
+        },
+        onChat: (msg) => {
+          callbacks.onChat?.(msg)
+          notifySubscribers(msg)
+        },
+        onError: (msg) => {
+          callbacks.onError?.(msg)
+          notifySubscribers(msg)
+        },
+      }
+      const handlers = createMessageHandlers(enhancedCallbacks)
       clientRef.current = new WebSocketClient(url, handlers)
     }
     return clientRef.current
-  }, [url, callbacks])
+  }, [url, callbacks, notifySubscribers])
 
   const connect = useCallback(() => {
     getClient().connect()
@@ -87,6 +182,20 @@ export function WebSocketProvider({
 
   const send = useCallback((message: ClientMessage) => {
     clientRef.current?.send(message)
+  }, [])
+
+  const subscribe = useCallback((type: string, callback: MessageSubscriber) => {
+    if (!subscribersRef.current.has(type)) {
+      subscribersRef.current.set(type, new Set())
+    }
+    subscribersRef.current.get(type)!.add(callback)
+  }, [])
+
+  const unsubscribe = useCallback((type: string, callback: MessageSubscriber) => {
+    const subscribers = subscribersRef.current.get(type)
+    if (subscribers) {
+      subscribers.delete(callback)
+    }
   }, [])
 
   // アンマウント時にクリーンアップ
@@ -101,6 +210,8 @@ export function WebSocketProvider({
     disconnect,
     send,
     isConnected: status === 'connected',
+    subscribe,
+    unsubscribe,
   }
 
   return (
@@ -118,11 +229,20 @@ export function WebSocketProvider({
  * @example
  * ```tsx
  * function MyComponent() {
- *   const { connect, send, isConnected } = useWebSocket()
+ *   const { connect, send, isConnected, subscribe, unsubscribe } = useWebSocket()
  *
  *   useEffect(() => {
  *     connect()
- *   }, [connect])
+ *
+ *     const handleNameSet = (msg) => {
+ *       console.log('Name set:', msg.nickName)
+ *     }
+ *     subscribe('NAME_SET', handleNameSet)
+ *
+ *     return () => {
+ *       unsubscribe('NAME_SET', handleNameSet)
+ *     }
+ *   }, [connect, subscribe, unsubscribe])
  *
  *   return <div>{isConnected ? 'Connected' : 'Disconnected'}</div>
  * }
