@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { WebSocketProvider } from "@/components/providers/websocket-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -17,17 +18,25 @@ export const metadata: Metadata = {
   description: "インサイダーゲーム - 人狼系推理ゲーム",
 };
 
+/**
+ * Root Layout (Server Component)
+ *
+ * Compositionパターン: WebSocketProvider (Client Component) の children に
+ * Server Components を渡すことで、Client Bundleのサイズを最小化。
+ *
+ * @see docs/nextjs-basic-principle/part_2_composition_pattern.md
+ */
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="ja">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {children}
+        <WebSocketProvider>{children}</WebSocketProvider>
       </body>
     </html>
   );
