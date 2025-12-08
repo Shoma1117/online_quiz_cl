@@ -90,12 +90,13 @@ interface Room {
   currentCount: number
 }
 
-type Category = '動物' | '食べ物' | '日用品' | '場所'
+type Category = string  // カスタムカテゴリ対応（デフォルト: '動物', '食べ物', '日用品', '場所'）
 ```
 
 **バリデーション:**
 - `roomId` は UUID 形式
 - `roomName` は 1-50 文字
+- `category` は 1-50 文字（空文字不可）
 - `playerCount` は 4（固定）
 - `currentCount` は 0-4
 

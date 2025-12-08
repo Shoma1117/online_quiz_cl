@@ -22,7 +22,7 @@ export type Role = 'INSIDER' | 'CITIZEN' | 'NONE'
 
 export type WinnerTeam = 'INSIDER' | 'CITIZEN'
 
-export type Category = '動物' | '食べ物' | '日用品' | '場所'
+export type Category = string // カスタムカテゴリ対応（デフォルト: '動物', '食べ物', '日用品', '場所'）
 
 export type GameEndReason = 'VOTING_COMPLETED' | 'TIME_LIMIT' | 'VOTING_TIMEOUT'
 
