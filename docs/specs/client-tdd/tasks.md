@@ -15,12 +15,17 @@
 
 ### 1.1 ディレクトリ構造作成
 
+> **設計原則**: akfm「Next.jsの考え方」準拠（Container/Presentational, _containers/コロケーション）
+
 - [ ] `client/src/lib/websocket/` ディレクトリ作成
 - [ ] `client/src/stores/` ディレクトリ作成
 - [ ] `client/src/hooks/` ディレクトリ作成
 - [ ] `client/src/types/` ディレクトリ作成
-- [ ] `client/src/components/lobby/` ディレクトリ作成
-- [ ] `client/src/components/game/` ディレクトリ作成
+- [ ] `client/src/components/providers/` ディレクトリ作成（Client Boundary集約）
+- [ ] `client/src/components/shared/` ディレクトリ作成（共有コンポーネント）
+- [ ] `client/src/app/_containers/` ディレクトリ作成（名前入力フォーム用）
+- [ ] `client/src/app/lobby/_containers/` ディレクトリ作成（ロビー用）
+- [ ] `client/src/app/room/[roomId]/_containers/` ディレクトリ作成（ゲーム用）
 - [ ] `client/e2e/` ディレクトリ作成
 
 ### 1.2 テスト環境確認
@@ -169,31 +174,80 @@
 - [ ] メッセージハンドラ統合
 - [ ] テスト実行・80%+カバレッジ確認
 
+### 2.6 WebSocketProvider (US1: P1) 🧪
+
+> **設計原則**: Compositionパターン - Client ComponentsのchildrenにServer Componentsを渡す
+
+**ファイル**: `components/providers/websocket-provider.tsx`, `components/providers/websocket-provider.test.tsx`
+
+#### 2.6.1 テスト作成
+
+- [ ] `websocket-provider.test.tsx` ファイル作成
+- [ ] Provider内でuseWebSocket利用可能テスト
+- [ ] 子コンポーネントへのコンテキスト提供テスト
+- [ ] 接続状態の伝播テスト
+
+#### 2.6.2 実装
+
+- [ ] `websocket-provider.tsx` ファイル作成（"use client"）
+- [ ] WebSocket接続の初期化
+- [ ] useWebSocket統合
+- [ ] layout.tsxでの使用（Compositionパターン）
+- [ ] テスト実行確認
+
 ---
 
 ## Phase 3: User Story 2 - ニックネーム設定 (P1) 🧪
 
 > **依存関係**: Phase 2完了
 > **AC**: AS-001
+> **設計原則**: Container/Presentational分離（`app/_containers/name-form/`）
 
-### 3.1 名前入力画面テスト
+### 3.1 名前入力フォーム Presentational テスト 🧪
 
-**ファイル**: `app/page.test.tsx`
+**ファイル**: `app/_containers/name-form/presentational.test.tsx`
 
-- [ ] 名前入力フォーム表示テスト
-- [ ] 空入力時のエラー表示テスト
-- [ ] 21文字以上入力時のエラー表示テスト
-- [ ] 送信ボタンクリック時のSET_NAME送信テスト
+- [ ] 名前入力フィールド表示テスト
+- [ ] 送信ボタン表示テスト
+- [ ] `onSubmit` コールバック呼び出しテスト
+- [ ] エラーメッセージ表示テスト（props経由）
+- [ ] ローディング状態表示テスト（props経由）
+
+### 3.2 名前入力フォーム Presentational 実装
+
+**ファイル**: `app/_containers/name-form/presentational.tsx`
+
+- [ ] `NameFormPresentation` コンポーネント作成
+- [ ] Props型定義（value, error, isLoading, onChange, onSubmit）
+- [ ] フォームUI実装（shadcn/ui使用）
+- [ ] テスト実行・80%+カバレッジ確認
+
+### 3.3 名前入力フォーム Container テスト 🧪
+
+**ファイル**: `app/_containers/name-form/container.test.tsx`
+
+- [ ] UserStore連携テスト
+- [ ] バリデーション（空入力、21文字以上）テスト
+- [ ] SET_NAME送信テスト
 - [ ] NAME_SET受信後のロビー遷移テスト
 
-### 3.2 名前入力画面実装
+### 3.4 名前入力フォーム Container 実装
+
+**ファイル**: `app/_containers/name-form/container.tsx`
+
+- [ ] `NameFormContainer` コンポーネント作成（"use client"）
+- [ ] useUserStore統合
+- [ ] useWebSocket統合
+- [ ] バリデーションロジック実装
+- [ ] ルーティング実装（`/lobby`へ遷移）
+- [ ] `index.ts` でre-export
+
+### 3.5 名前入力ページ統合
 
 **ファイル**: `app/page.tsx`
 
-- [ ] 名前入力フォームUI実装
-- [ ] バリデーション実装
-- [ ] useWebSocket統合
-- [ ] ルーティング実装 (`/lobby`へ遷移)
+- [ ] Server Componentとして維持
+- [ ] `NameFormContainer` をインポート・配置
 - [ ] テスト実行・70%+カバレッジ確認
 
 ---
@@ -202,6 +256,7 @@
 
 > **依存関係**: Phase 3完了
 > **AC**: AS-002, AS-003, AS-004
+> **設計原則**: Container/Presentational分離（`app/lobby/_containers/`）
 
 ### 4.1 RoomStore 🧪
 
@@ -227,61 +282,93 @@
 - [ ] アクション実装
 - [ ] テスト実行・90%+カバレッジ確認
 
-### 4.2 ロビー画面テスト
-
-**ファイル**: `app/lobby/page.test.tsx`
-
-- [ ] ルーム一覧表示テスト
-- [ ] ルーム作成ボタン表示テスト
-- [ ] 空のルーム一覧テスト
-- [ ] GET_ROOM_LIST自動送信テスト
-
-### 4.3 ロビー画面実装
+### 4.2 ロビー画面
 
 **ファイル**: `app/lobby/page.tsx`
 
-- [ ] ロビーページレイアウト実装
-- [ ] RoomStoreとの統合
-- [ ] テスト実行確認
+- [ ] Server Componentとして実装
+- [ ] RoomListContainer、CreateRoomModalContainerをインポート
+- [ ] GET_ROOM_LIST自動送信はContainerで処理
 
-### 4.4 RoomListコンポーネント 🧪
+### 4.3 RoomList Presentational 🧪
 
-**ファイル**: `components/lobby/RoomList.tsx`, `components/lobby/RoomList.test.tsx`
+**ファイル**: `app/lobby/_containers/room-list/presentational.tsx`, `presentational.test.tsx`
+
+#### 4.3.1 テスト作成
+
+- [ ] `presentational.test.tsx` ファイル作成
+- [ ] ルーム一覧表示テスト（props: rooms）
+- [ ] 空リスト表示テスト
+- [ ] ルームカード情報表示テスト（名前、カテゴリ、参加人数）
+- [ ] 満員ルームスタイルテスト
+- [ ] `onJoin` コールバック呼び出しテスト
+
+#### 4.3.2 実装
+
+- [ ] `RoomListPresentation` コンポーネント作成
+- [ ] Props型定義（rooms, onJoin, isLoading）
+- [ ] ルームカードUI実装
+- [ ] テスト実行・80%+カバレッジ確認
+
+### 4.4 RoomList Container 🧪
+
+**ファイル**: `app/lobby/_containers/room-list/container.tsx`, `container.test.tsx`
 
 #### 4.4.1 テスト作成
 
-- [ ] `RoomList.test.tsx` ファイル作成
-- [ ] ルーム一覧表示テスト
-- [ ] ルームクリック時のJOIN_ROOM送信テスト
-- [ ] 満員ルームの表示テスト
-- [ ] カテゴリ表示テスト
+- [ ] `container.test.tsx` ファイル作成
+- [ ] RoomStore連携テスト
+- [ ] JOIN_ROOM送信テスト
+- [ ] GET_ROOM_LIST送信テスト
 
 #### 4.4.2 実装
 
-- [ ] `RoomList.tsx` ファイル作成
-- [ ] ルームカード実装
-- [ ] 参加ボタン実装
+- [ ] `RoomListContainer` コンポーネント作成（"use client"）
+- [ ] useRoomStore統合
+- [ ] useWebSocket統合
+- [ ] `index.ts` でre-export
 - [ ] テスト実行・70%+カバレッジ確認
 
-### 4.5 CreateRoomModalコンポーネント 🧪
+### 4.5 CreateRoomModal Presentational 🧪
 
-**ファイル**: `components/lobby/CreateRoomModal.tsx`, `components/lobby/CreateRoomModal.test.tsx`
+**ファイル**: `app/lobby/_containers/create-room-modal/presentational.tsx`, `presentational.test.tsx`
 
 #### 4.5.1 テスト作成
 
-- [ ] `CreateRoomModal.test.tsx` ファイル作成
-- [ ] モーダル表示/非表示テスト
-- [ ] ルーム名入力テスト
-- [ ] カテゴリ選択テスト
-- [ ] CREATE_ROOM送信テスト
-- [ ] バリデーションエラーテスト
+- [ ] `presentational.test.tsx` ファイル作成
+- [ ] モーダル表示/非表示テスト（props: isOpen）
+- [ ] ルーム名入力フィールド表示テスト
+- [ ] カテゴリ選択フィールド表示テスト
+- [ ] 送信ボタン表示テスト
+- [ ] エラーメッセージ表示テスト（props: error）
+- [ ] `onSubmit` コールバック呼び出しテスト
+- [ ] `onClose` コールバック呼び出しテスト
 
 #### 4.5.2 実装
 
-- [ ] `CreateRoomModal.tsx` ファイル作成
-- [ ] モーダルUI実装
-- [ ] フォーム実装
-- [ ] カテゴリセレクト実装
+- [ ] `CreateRoomModalPresentation` コンポーネント作成
+- [ ] Props型定義（isOpen, error, isLoading, onSubmit, onClose）
+- [ ] モーダルUI実装（shadcn/ui Dialog使用）
+- [ ] フォームUI実装
+- [ ] テスト実行・80%+カバレッジ確認
+
+### 4.6 CreateRoomModal Container 🧪
+
+**ファイル**: `app/lobby/_containers/create-room-modal/container.tsx`, `container.test.tsx`
+
+#### 4.6.1 テスト作成
+
+- [ ] `container.test.tsx` ファイル作成
+- [ ] CREATE_ROOM送信テスト
+- [ ] バリデーションテスト（空のルーム名）
+- [ ] モーダル状態管理テスト
+
+#### 4.6.2 実装
+
+- [ ] `CreateRoomModalContainer` コンポーネント作成（"use client"）
+- [ ] useWebSocket統合
+- [ ] バリデーションロジック実装
+- [ ] `index.ts` でre-export
 - [ ] テスト実行・70%+カバレッジ確認
 
 ---
@@ -290,6 +377,7 @@
 
 > **依存関係**: Phase 4完了
 > **AC**: AS-005
+> **設計原則**: Container/Presentational分離（`components/shared/chat-panel/`）
 
 ### 5.1 ChatStore 🧪
 
@@ -307,38 +395,59 @@
 
 - [ ] `chatStore.ts` ファイル作成
 - [ ] `ChatState` インターフェース定義
-- [ ] `useGameStore` Zustand store作成
+- [ ] `useChatStore` Zustand store作成
 - [ ] アクション実装
 - [ ] テスト実行・90%+カバレッジ確認
 
-### 5.2 ChatPanelコンポーネント 🧪
+### 5.2 ChatPanel Presentational 🧪
 
-**ファイル**: `components/game/ChatPanel.tsx`, `components/game/ChatPanel.test.tsx`
+**ファイル**: `components/shared/chat-panel/presentational.tsx`, `presentational.test.tsx`
 
 #### 5.2.1 テスト作成
 
-- [ ] `ChatPanel.test.tsx` ファイル作成
-- [ ] メッセージ一覧表示テスト
+- [ ] `presentational.test.tsx` ファイル作成
+- [ ] メッセージ一覧表示テスト（props: messages）
+- [ ] 空メッセージ一覧表示テスト
 - [ ] 入力フォーム表示テスト
-- [ ] メッセージ送信テスト (`chat` type)
-- [ ] 自分のメッセージスタイル区別テスト
+- [ ] 自分のメッセージスタイル区別テスト（props: currentUserNickName）
+- [ ] `onSend` コールバック呼び出しテスト
 - [ ] 空メッセージ送信不可テスト
-- [ ] Q&Aエリアとの分離表示テスト (AS-005-3)
-- [ ] 投票フェーズでのチャット送信テスト (AS-005-4)
 
-### 5.3 チャット表示制御テスト 🧪
+#### 5.2.2 実装
+
+- [ ] `ChatPanelPresentation` コンポーネント作成
+- [ ] Props型定義（messages, currentUserNickName, onSend, isLoading）
+- [ ] メッセージリストUI実装
+- [ ] 入力フォームUI実装
+- [ ] 自動スクロール実装
+- [ ] テスト実行・80%+カバレッジ確認
+
+### 5.3 ChatPanel Container 🧪
+
+**ファイル**: `components/shared/chat-panel/container.tsx`, `container.test.tsx`
+
+#### 5.3.1 テスト作成
+
+- [ ] `container.test.tsx` ファイル作成
+- [ ] ChatStore連携テスト
+- [ ] UserStore連携テスト（currentUserNickName取得）
+- [ ] `chat`メッセージ送信テスト
+- [ ] Q&Aエリアとの分離テスト (AS-005-3)
+
+#### 5.3.2 実装
+
+- [ ] `ChatPanelContainer` コンポーネント作成（"use client"）
+- [ ] useChatStore統合
+- [ ] useUserStore統合
+- [ ] useWebSocket統合
+- [ ] `index.ts` でre-export
+- [ ] テスト実行・70%+カバレッジ確認
+
+### 5.4 チャット表示制御テスト 🧪
 
 - [ ] ロビー画面でChatPanel非表示テスト (AS-005-6)
 - [ ] ルーム参加後にChatPanel表示テスト
 - [ ] 全フェーズ（WAITING/QUESTIONING/VOTING/RESULTS）でチャット可能テスト
-
-#### 5.2.2 実装
-
-- [ ] `ChatPanel.tsx` ファイル作成
-- [ ] メッセージリスト実装
-- [ ] 入力フォーム実装
-- [ ] 自動スクロール実装
-- [ ] テスト実行・70%+カバレッジ確認
 
 ---
 
@@ -346,37 +455,62 @@
 
 > **依存関係**: Phase 5完了
 > **AC**: AS-006
+> **設計原則**: Container/Presentational分離（`app/room/[roomId]/_containers/waiting-room/`）
 
-### 6.1 WaitingRoomコンポーネント 🧪
+### 6.1 WaitingRoom Presentational 🧪
 
-**ファイル**: `components/game/WaitingRoom.tsx`, `components/game/WaitingRoom.test.tsx`
+**ファイル**: `app/room/[roomId]/_containers/waiting-room/presentational.tsx`, `presentational.test.tsx`
 
 #### 6.1.1 テスト作成
 
-- [ ] `WaitingRoom.test.tsx` ファイル作成
-- [ ] プレイヤー一覧表示テスト
-- [ ] ホスト表示テスト
-- [ ] ゲーム開始ボタン表示テスト (ホストのみ)
-- [ ] ゲーム開始ボタン非活性テスト (3人未満)
-- [ ] START_GAME送信テスト
-- [ ] 退出ボタンテスト
+- [ ] `presentational.test.tsx` ファイル作成
+- [ ] プレイヤー一覧表示テスト（props: players）
+- [ ] ホストマーク表示テスト（props: players[].isHost）
+- [ ] ゲーム開始ボタン表示テスト（props: isHost=true）
+- [ ] ゲーム開始ボタン非表示テスト（props: isHost=false）
+- [ ] ゲーム開始ボタン非活性テスト（props: canStart=false）
+- [ ] 退出ボタン表示テスト
+- [ ] `onStartGame` コールバック呼び出しテスト
+- [ ] `onLeave` コールバック呼び出しテスト
 
 #### 6.1.2 実装
 
-- [ ] `WaitingRoom.tsx` ファイル作成
-- [ ] プレイヤーリスト実装
+- [ ] `WaitingRoomPresentation` コンポーネント作成
+- [ ] Props型定義（players, isHost, canStart, onStartGame, onLeave）
+- [ ] プレイヤーリストUI実装
 - [ ] ホスト専用UI実装
 - [ ] ゲーム開始ボタン実装
 - [ ] 退出ボタン実装
+- [ ] テスト実行・80%+カバレッジ確認
+
+### 6.2 WaitingRoom Container 🧪
+
+**ファイル**: `app/room/[roomId]/_containers/waiting-room/container.tsx`, `container.test.tsx`
+
+#### 6.2.1 テスト作成
+
+- [ ] `container.test.tsx` ファイル作成
+- [ ] RoomStore連携テスト
+- [ ] START_GAME送信テスト
+- [ ] LEAVE_ROOM送信テスト
+- [ ] canStart計算テスト（3人以上で有効）
+
+#### 6.2.2 実装
+
+- [ ] `WaitingRoomContainer` コンポーネント作成（"use client"）
+- [ ] useRoomStore統合
+- [ ] useWebSocket統合
+- [ ] canStartロジック実装
+- [ ] `index.ts` でre-export
 - [ ] テスト実行・70%+カバレッジ確認
 
-### 6.2 ルームページ 🧪
+### 6.3 ルームページ
 
-**ファイル**: `app/room/[roomId]/page.tsx`, `app/room/[roomId]/page.test.tsx`
+**ファイル**: `app/room/[roomId]/page.tsx`
 
-- [ ] ページテスト作成
-- [ ] フェーズに応じたコンポーネント表示実装
-- [ ] ChatPanel統合
+- [ ] Server Componentとして実装
+- [ ] フェーズに応じたContainer切り替え実装
+- [ ] ChatPanelContainer統合
 - [ ] テスト実行確認
 
 ---
@@ -385,6 +519,7 @@
 
 > **依存関係**: Phase 6完了
 > **AC**: AS-007
+> **設計原則**: Container/Presentational分離（`app/room/[roomId]/_containers/role-reveal/`）
 
 ### 7.1 GameStore 🧪
 
@@ -414,24 +549,43 @@
 - [ ] アクション実装
 - [ ] テスト実行・90%+カバレッジ確認
 
-### 7.2 RoleRevealコンポーネント 🧪
+### 7.2 RoleReveal Presentational 🧪
 
-**ファイル**: `components/game/RoleReveal.tsx`, `components/game/RoleReveal.test.tsx`
+**ファイル**: `app/room/[roomId]/_containers/role-reveal/presentational.tsx`, `presentational.test.tsx`
 
 #### 7.2.1 テスト作成
 
-- [ ] `RoleReveal.test.tsx` ファイル作成
-- [ ] 市民役職表示テスト
-- [ ] インサイダー役職表示テスト
-- [ ] お題表示テスト (インサイダーのみ)
-- [ ] 確認ボタンテスト
+- [ ] `presentational.test.tsx` ファイル作成
+- [ ] 市民役職表示テスト（props: role="CITIZEN"）
+- [ ] インサイダー役職表示テスト（props: role="INSIDER"）
+- [ ] お題表示テスト（props: topic、インサイダーのみ）
+- [ ] お題非表示テスト（props: topic=undefined、市民の場合）
+- [ ] `onConfirm` コールバック呼び出しテスト
 
 #### 7.2.2 実装
 
-- [ ] `RoleReveal.tsx` ファイル作成
+- [ ] `RoleRevealPresentation` コンポーネント作成
+- [ ] Props型定義（role, topic, onConfirm）
 - [ ] 役職表示UI実装
-- [ ] お題表示UI実装
+- [ ] お題表示UI実装（インサイダーのみ）
 - [ ] アニメーション実装
+- [ ] テスト実行・80%+カバレッジ確認
+
+### 7.3 RoleReveal Container 🧪
+
+**ファイル**: `app/room/[roomId]/_containers/role-reveal/container.tsx`, `container.test.tsx`
+
+#### 7.3.1 テスト作成
+
+- [ ] `container.test.tsx` ファイル作成
+- [ ] GameStore連携テスト（role, topic取得）
+- [ ] 確認ボタン押下後の状態更新テスト
+
+#### 7.3.2 実装
+
+- [ ] `RoleRevealContainer` コンポーネント作成（"use client"）
+- [ ] useGameStore統合
+- [ ] `index.ts` でre-export
 - [ ] テスト実行・70%+カバレッジ確認
 
 ---
@@ -440,43 +594,91 @@
 
 > **依存関係**: Phase 7完了
 > **AC**: AS-008
+> **設計原則**: Container/Presentational分離（`app/room/[roomId]/_containers/question-phase/`, `components/shared/timer/`）
 
-### 8.1 QuestionPhaseコンポーネント 🧪
+### 8.1 Timer Presentational 🧪
 
-**ファイル**: `components/game/QuestionPhase.tsx`, `components/game/QuestionPhase.test.tsx`
+**ファイル**: `components/shared/timer/presentational.tsx`, `presentational.test.tsx`
 
 #### 8.1.1 テスト作成
 
-- [ ] `QuestionPhase.test.tsx` ファイル作成
-- [ ] タイマー表示テスト (180秒)
-- [ ] Q&Aメッセージ一覧表示テスト
-- [ ] 質問入力フォーム表示テスト
-- [ ] ASK_QUESTION送信テスト
-- [ ] LLM_ANSWER受信・表示テスト
-- [ ] 回答入力フォーム表示テスト
-- [ ] SUBMIT_ANSWER送信テスト
-- [ ] ANSWER_RESULT表示テスト (正解/不正解)
-- [ ] 正解時の投票フェーズ遷移テスト
+- [ ] `presentational.test.tsx` ファイル作成
+- [ ] カウントダウン表示テスト（props: timeRemaining）
+- [ ] 残り30秒警告スタイルテスト（props: timeRemaining <= 30）
+- [ ] 残り10秒緊急スタイルテスト（props: timeRemaining <= 10）
+- [ ] 時間フォーマット表示テスト（MM:SS形式）
 
 #### 8.1.2 実装
 
-- [ ] `QuestionPhase.tsx` ファイル作成
-- [ ] タイマーコンポーネント実装
-- [ ] Q&Aメッセージリスト実装
-- [ ] 質問入力フォーム実装
-- [ ] 回答入力フォーム実装
+- [ ] `TimerPresentation` コンポーネント作成
+- [ ] Props型定義（timeRemaining, warningThreshold, urgentThreshold）
+- [ ] カウントダウン表示UI実装
+- [ ] 警告・緊急スタイル実装
+- [ ] テスト実行・80%+カバレッジ確認
+
+### 8.2 Timer Container 🧪
+
+**ファイル**: `components/shared/timer/container.tsx`, `container.test.tsx`
+
+#### 8.2.1 テスト作成
+
+- [ ] `container.test.tsx` ファイル作成
+- [ ] GameStore連携テスト（timeRemaining取得）
+- [ ] カウントダウンロジックテスト
+- [ ] `onTimeUp` コールバック呼び出しテスト
+
+#### 8.2.2 実装
+
+- [ ] `TimerContainer` コンポーネント作成（"use client"）
+- [ ] useGameStore統合
+- [ ] useEffect でカウントダウン実装
+- [ ] `index.ts` でre-export
 - [ ] テスト実行・70%+カバレッジ確認
 
-### 8.2 Timerコンポーネント 🧪
+### 8.3 QuestionPhase Presentational 🧪
 
-**ファイル**: `components/game/Timer.tsx`, `components/game/Timer.test.tsx`
+**ファイル**: `app/room/[roomId]/_containers/question-phase/presentational.tsx`, `presentational.test.tsx`
 
-- [ ] `Timer.test.tsx` ファイル作成
-- [ ] カウントダウン表示テスト
-- [ ] 残り30秒警告テスト
-- [ ] 時間切れコールバックテスト
-- [ ] `Timer.tsx` 実装
-- [ ] テスト実行確認
+#### 8.3.1 テスト作成
+
+- [ ] `presentational.test.tsx` ファイル作成
+- [ ] Q&Aメッセージ一覧表示テスト（props: qaMessages）
+- [ ] 質問入力フォーム表示テスト
+- [ ] 回答入力フォーム表示テスト
+- [ ] 正解/不正解フィードバック表示テスト（props: lastAnswerResult）
+- [ ] `onAskQuestion` コールバック呼び出しテスト
+- [ ] `onSubmitAnswer` コールバック呼び出しテスト
+
+#### 8.3.2 実装
+
+- [ ] `QuestionPhasePresentation` コンポーネント作成
+- [ ] Props型定義（qaMessages, lastAnswerResult, onAskQuestion, onSubmitAnswer）
+- [ ] Q&Aメッセージリストを実装
+- [ ] 質問入力フォーム実装
+- [ ] 回答入力フォーム実装
+- [ ] テスト実行・80%+カバレッジ確認
+
+### 8.4 QuestionPhase Container 🧪
+
+**ファイル**: `app/room/[roomId]/_containers/question-phase/container.tsx`, `container.test.tsx`
+
+#### 8.4.1 テスト作成
+
+- [ ] `container.test.tsx` ファイル作成
+- [ ] GameStore連携テスト（qaMessages取得）
+- [ ] ASK_QUESTION送信テスト
+- [ ] SUBMIT_ANSWER送信テスト
+- [ ] LLM_ANSWER受信・Store更新テスト
+- [ ] ANSWER_RESULT受信・Store更新テスト
+
+#### 8.4.2 実装
+
+- [ ] `QuestionPhaseContainer` コンポーネント作成（"use client"）
+- [ ] useGameStore統合
+- [ ] useWebSocket統合
+- [ ] TimerContainer統合
+- [ ] `index.ts` でre-export
+- [ ] テスト実行・70%+カバレッジ確認
 
 ---
 
@@ -484,27 +686,52 @@
 
 > **依存関係**: Phase 8完了
 > **AC**: AS-009
+> **設計原則**: Container/Presentational分離（`app/room/[roomId]/_containers/voting-phase/`）
 
-### 9.1 VotingPhaseコンポーネント 🧪
+### 9.1 VotingPhase Presentational 🧪
 
-**ファイル**: `components/game/VotingPhase.tsx`, `components/game/VotingPhase.test.tsx`
+**ファイル**: `app/room/[roomId]/_containers/voting-phase/presentational.tsx`, `presentational.test.tsx`
 
 #### 9.1.1 テスト作成
 
-- [ ] `VotingPhase.test.tsx` ファイル作成
-- [ ] タイマー表示テスト (60秒)
-- [ ] 投票対象プレイヤー一覧表示テスト
-- [ ] 自分は投票対象外テスト
-- [ ] VOTE_INSIDER送信テスト
-- [ ] 投票完了表示テスト
-- [ ] 二重投票不可テスト
+- [ ] `presentational.test.tsx` ファイル作成
+- [ ] 投票対象プレイヤー一覧表示テスト（props: votablePlayers）
+- [ ] 自分が除外されていることテスト（props経由で自分以外のプレイヤーのみ）
+- [ ] 投票済み状態表示テスト（props: hasVoted=true）
+- [ ] 投票済み時は選択不可テスト
+- [ ] `onVote` コールバック呼び出しテスト
 
 #### 9.1.2 実装
 
-- [ ] `VotingPhase.tsx` ファイル作成
+- [ ] `VotingPhasePresentation` コンポーネント作成
+- [ ] Props型定義（votablePlayers, hasVoted, onVote）
 - [ ] プレイヤー選択UI実装
 - [ ] 投票ボタン実装
 - [ ] 投票完了状態表示実装
+- [ ] テスト実行・80%+カバレッジ確認
+
+### 9.2 VotingPhase Container 🧪
+
+**ファイル**: `app/room/[roomId]/_containers/voting-phase/container.tsx`, `container.test.tsx`
+
+#### 9.2.1 テスト作成
+
+- [ ] `container.test.tsx` ファイル作成
+- [ ] GameStore連携テスト（votablePlayers, myVote取得）
+- [ ] RoomStore連携テスト（players取得）
+- [ ] UserStore連携テスト（自分除外用）
+- [ ] VOTE_INSIDER送信テスト
+- [ ] 二重投票防止テスト
+
+#### 9.2.2 実装
+
+- [ ] `VotingPhaseContainer` コンポーネント作成（"use client"）
+- [ ] useGameStore統合
+- [ ] useRoomStore統合
+- [ ] useUserStore統合
+- [ ] useWebSocket統合
+- [ ] TimerContainer統合（60秒）
+- [ ] `index.ts` でre-export
 - [ ] テスト実行・70%+カバレッジ確認
 
 ---
@@ -513,28 +740,56 @@
 
 > **依存関係**: Phase 9完了
 > **AC**: AS-010
+> **設計原則**: Container/Presentational分離（`app/room/[roomId]/_containers/result-screen/`）
 
-### 10.1 ResultScreenコンポーネント 🧪
+### 10.1 ResultScreen Presentational 🧪
 
-**ファイル**: `components/game/ResultScreen.tsx`, `components/game/ResultScreen.test.tsx`
+**ファイル**: `app/room/[roomId]/_containers/result-screen/presentational.tsx`, `presentational.test.tsx`
 
 #### 10.1.1 テスト作成
 
-- [ ] `ResultScreen.test.tsx` ファイル作成
-- [ ] 勝利チーム表示テスト (市民/インサイダー)
-- [ ] インサイダー公開テスト
-- [ ] 投票結果表示テスト
-- [ ] 正解表示テスト
-- [ ] 再戦ボタンテスト (ホストのみ)
-- [ ] ロビーに戻るボタンテスト
+- [ ] `presentational.test.tsx` ファイル作成
+- [ ] 勝利チーム表示テスト（props: winner="CITIZEN" or "INSIDER"）
+- [ ] インサイダー公開テスト（props: insiderNickName）
+- [ ] 投票結果表示テスト（props: votes）
+- [ ] 正解表示テスト（props: correctAnswer）
+- [ ] 再戦ボタン表示テスト（props: isHost=true）
+- [ ] 再戦ボタン非表示テスト（props: isHost=false）
+- [ ] ロビーに戻るボタン表示テスト
+- [ ] `onRestart` コールバック呼び出しテスト
+- [ ] `onLeave` コールバック呼び出しテスト
 
 #### 10.1.2 実装
 
-- [ ] `ResultScreen.tsx` ファイル作成
+- [ ] `ResultScreenPresentation` コンポーネント作成
+- [ ] Props型定義（winner, insiderNickName, votes, correctAnswer, isHost, onRestart, onLeave）
 - [ ] 結果表示UI実装
 - [ ] 投票結果可視化実装
 - [ ] 再戦ボタン実装
 - [ ] ロビーボタン実装
+- [ ] テスト実行・80%+カバレッジ確認
+
+### 10.2 ResultScreen Container 🧪
+
+**ファイル**: `app/room/[roomId]/_containers/result-screen/container.tsx`, `container.test.tsx`
+
+#### 10.2.1 テスト作成
+
+- [ ] `container.test.tsx` ファイル作成
+- [ ] GameStore連携テスト（result取得）
+- [ ] RoomStore連携テスト（isHost取得）
+- [ ] RESTART_GAME送信テスト
+- [ ] LEAVE_ROOM送信テスト
+- [ ] ロビー遷移テスト
+
+#### 10.2.2 実装
+
+- [ ] `ResultScreenContainer` コンポーネント作成（"use client"）
+- [ ] useGameStore統合
+- [ ] useRoomStore統合
+- [ ] useWebSocket統合
+- [ ] ルーティング実装（`/lobby`へ遷移）
+- [ ] `index.ts` でre-export
 - [ ] テスト実行・70%+カバレッジ確認
 
 ---
@@ -682,17 +937,17 @@ Phase 13 (仕上げ)
 
 | Phase | 内容 | タスク数 | 完了 | 進捗 |
 |-------|------|---------|------|------|
-| 1 | セットアップ | 11 | 0 | 0% |
-| 2 | 基盤実装 | 47 | 0 | 0% |
-| 3 | ニックネーム設定 | 10 | 0 | 0% |
-| 4 | ルーム管理 | 28 | 0 | 0% |
-| 5 | チャット | 17 | 0 | 0% |
-| 6 | 待機室 | 10 | 0 | 0% |
-| 7 | 役職割り当て | 18 | 0 | 0% |
-| 8 | 質問フェーズ | 16 | 0 | 0% |
-| 9 | 投票フェーズ | 10 | 0 | 0% |
-| 10 | 結果表示 | 10 | 0 | 0% |
+| 1 | セットアップ | 14 | 0 | 0% |
+| 2 | 基盤実装 | 55 | 0 | 0% |
+| 3 | ニックネーム設定 | 15 | 0 | 0% |
+| 4 | ルーム管理 | 35 | 0 | 0% |
+| 5 | チャット | 22 | 0 | 0% |
+| 6 | 待機室 | 21 | 0 | 0% |
+| 7 | 役職割り当て | 26 | 0 | 0% |
+| 8 | 質問フェーズ | 30 | 0 | 0% |
+| 9 | 投票フェーズ | 18 | 0 | 0% |
+| 10 | 結果表示 | 18 | 0 | 0% |
 | 11 | エラーハンドリング | 20 | 0 | 0% |
 | 12 | E2E | 9 | 0 | 0% |
 | 13 | 仕上げ | 10 | 0 | 0% |
-| **合計** | | **216** | **0** | **0%** |
+| **合計** | | **293** | **0** | **0%** |

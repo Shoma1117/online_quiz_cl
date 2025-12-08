@@ -11,6 +11,50 @@ Online Quiz - インサイダーゲームのNext.jsクライアント（TDD開�
 | **API型** | `docs/specs/client-tdd/contracts/websocket-messages.ts` | WebSocket型定義 |
 | **データモデル** | `docs/specs/client-tdd/data-model.md` | エンティティ定義 |
 | **タスク詳細** | `docs/specs/client-tdd/tasks.md` | 各Issueの詳細タスク |
+| **Next.js設計原則** | `docs/nextjs-basic-principle/` | akfm「Next.jsの考え方」（設計判断時必読） |
+
+## 📘 Next.js 設計原則（必読）
+
+> **重要**: UIコンポーネント実装時は必ず `docs/nextjs-basic-principle/` を参照すること
+
+### 参照タイミング
+
+| 状況 | 参照すべきドキュメント |
+|------|----------------------|
+| Container/Presentational分離で迷った時 | `part_2_container_presentational_pattern.md` |
+| `"use client"`の配置で迷った時 | `part_2_bundle_boundary.md` |
+| Server/Client Componentの使い分け | `part_2_client_components_usecase.md` |
+| Provider実装時 | `part_2_composition_pattern.md` |
+| エラーハンドリング実装時 | `part_5_error_handling.md` |
+| Suspense/ローディング実装時 | `part_4_suspense_and_streaming.md` |
+
+### 本プロジェクトで特に重要な章
+
+```
+docs/nextjs-basic-principle/
+├── part_2_container_presentational_pattern.md  ⭐ 最重要
+├── part_2_bundle_boundary.md                   ⭐ 最重要
+├── part_2_composition_pattern.md               ⭐ 最重要
+├── part_2_client_components_usecase.md
+├── part_5_error_handling.md
+└── part_4_suspense_and_streaming.md
+```
+
+### 設計判断フロー
+
+```
+1. UIコンポーネント作成時
+   → part_2_container_presentational_pattern.md を読む
+   → Container（"use client"）とPresentational（純粋UI）に分離
+
+2. "use client" を書く前に
+   → part_2_bundle_boundary.md を読む
+   → 本当にClientで実行が必要か確認
+
+3. Providerパターン使用時
+   → part_2_composition_pattern.md を読む
+   → childrenでServer Componentsを受け取る設計
+```
 
 ## 🎫 Issue駆動開発
 
@@ -36,8 +80,9 @@ git checkout -b feature/issue-<番号>
 3. TDD実施（下記参照）
 4. コミット（1機能 or 1テストごとに細かく）
 5. PR作成 → closes #<番号> を含める
-6. developにマージ → ブランチ削除
-7. issueをクローズ
+6. レビュー依頼 → ユーザーにレビューを依頼して待機
+7. レビュー承認後 → developにマージ
+8. ブランチ削除・issueクローズ
 ```
 
 ### PR作成
@@ -45,31 +90,41 @@ git checkout -b feature/issue-<番号>
 gh pr create --title "[#<番号>] タイトル" --body "closes #<番号>"
 ```
 
+> **重要**: PR作成後、**必ずユーザーのレビューを待つこと**
+> - 自動マージは禁止
+> - レビューコメントがあれば対応してから再度レビュー依頼
+> - 承認（Approve）を受けてからマージ
+
+### レビュー後のマージ
+```bash
+# レビュー承認後のみ実行
+gh pr merge --squash --delete-branch
+```
+
 ### 作業完了後
 ```bash
 git checkout develop && git pull
-git branch -d feature/issue-<番号>
 ```
 
-### Issue一覧 (35件)
+### Issue一覧 (36件)
 
 | Phase | Issues | 内容 |
 |-------|--------|------|
 | 1 | #1-#3 | セットアップ |
-| 2 | #4-#8 | 基盤実装（handlers, stores, hooks） |
-| 3 | #9-#10 | ニックネーム設定 |
-| 4 | #11-#14 | ルーム管理 |
-| 5 | #15-#17 | チャット |
-| 6 | #18-#19 | 待機室 |
-| 7 | #20-#21 | 役職割り当て |
-| 8 | #22-#23 | 質問フェーズ |
-| 9 | #24 | 投票フェーズ |
-| 10 | #25 | 結果表示 |
+| 2 | #4-#8, #38 | 基盤実装（handlers, stores, hooks, WebSocketProvider） |
+| 3 | #9-#10 | ニックネーム設定（Container/Presentational分離） |
+| 4 | #11-#14 | ルーム管理（Container/Presentational分離） |
+| 5 | #15-#17 | チャット（Container/Presentational分離） |
+| 6 | #18-#19 | 待機室（Container/Presentational分離） |
+| 7 | #20-#21 | 役職割り当て（Container/Presentational分離） |
+| 8 | #22-#23 | 質問フェーズ（Container/Presentational分離） |
+| 9 | #24 | 投票フェーズ（Container/Presentational分離） |
+| 10 | #25 | 結果表示（Container/Presentational分離） |
 | 11 | #26-#28 | エラーハンドリング |
 | 12 | #29-#31 | E2Eテスト |
 | 13 | #32-#35 | 仕上げ |
 
-**次のIssue**: #1 → #2 → #3 → #4... の順で進める
+**次のIssue**: #1 → #2 → #3 → #4... → #8 → #38 → #9... の順で進める
 
 ## 🌿 ブランチ戦略
 
@@ -129,21 +184,49 @@ npm run build         # ビルド確認
 | ハンドラ | 100% | `lib/websocket/handlers.ts` |
 | Store | 90%+ | `stores/*.ts` |
 | Hooks | 80%+ | `hooks/*.ts` |
-| UI | 70%+ | `components/**/*.tsx` |
+| UI (Presentational) | 80%+ | `**/presentational.tsx` |
+| UI (Container) | 70%+ | `**/container.tsx` |
 
 ## プロジェクト構造
 
+> **設計原則**: `docs/nextjs-basic-principle/` 準拠
+> - Container/Presentationalパターン → `part_2_container_presentational_pattern.md`
+> - `_containers/`ディレクトリでページ単位コロケーション → `part_2_container_1st_design.md`
+> - `"use client"`はContainer層にのみ配置 → `part_2_bundle_boundary.md`
+
 ```
 src/
-├── app/                    # Next.js App Router
+├── app/
+│   ├── layout.tsx                    # Server Component + WebSocketProvider
+│   ├── page.tsx                      # Server Component（名前入力）
+│   ├── _containers/
+│   │   └── name-form/                # Container/Presentational分離
+│   │       ├── container.tsx         # "use client" + Store連携
+│   │       └── presentational.tsx    # 純粋UI（props依存）
+│   ├── lobby/
+│   │   ├── page.tsx
+│   │   └── _containers/
+│   │       ├── room-list/
+│   │       └── create-room-modal/
+│   └── room/[roomId]/
+│       ├── page.tsx
+│       └── _containers/
+│           ├── waiting-room/
+│           ├── role-reveal/
+│           ├── question-phase/
+│           ├── voting-phase/
+│           └── result-screen/
 ├── components/
-│   ├── ui/                 # shadcn/ui
-│   ├── lobby/              # ロビー系
-│   └── game/               # ゲーム系
-├── hooks/                  # カスタムフック
-├── stores/                 # Zustand stores
-├── lib/websocket/          # WebSocket関連
-└── types/                  # 型定義
+│   ├── ui/                           # shadcn/ui
+│   ├── providers/                    # Client Boundary集約
+│   │   └── websocket-provider.tsx
+│   └── shared/                       # 複数ページ共有
+│       ├── chat-panel/
+│       └── timer/
+├── hooks/                            # カスタムフック
+├── stores/                           # Zustand stores
+├── lib/websocket/                    # WebSocket関連
+└── types/                            # 型定義
 ```
 
 ## 技術スタック

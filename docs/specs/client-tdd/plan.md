@@ -50,25 +50,75 @@ specs/001-client-tdd/
 
 ### Source Code (repository root)
 
+> **設計原則**: akfm「Next.jsの考え方」準拠
+> - Container/Presentationalパターン（テスト容易性向上）
+> - `_containers/`ディレクトリでページ単位コロケーション
+> - `"use client"`はContainer層にのみ配置（バンドル境界最小化）
+> - Compositionパターン（layout.tsx → WebSocketProvider → children）
+
 ```text
 client/
 ├── src/
-│   ├── app/                          # Next.js App Router
-│   │   ├── layout.tsx               # WebSocket Provider
-│   │   ├── page.tsx                 # 名前入力画面
-│   │   ├── lobby/page.tsx           # ルーム一覧
-│   │   └── room/[roomId]/page.tsx   # ゲームルーム
+│   ├── app/                                    # Next.js App Router
+│   │   ├── layout.tsx                          # Server Component + WebSocketProvider
+│   │   ├── page.tsx                            # Server Component（名前入力）
+│   │   ├── _containers/
+│   │   │   └── name-form/                      # 名前入力フォーム
+│   │   │       ├── index.ts                    # re-export
+│   │   │       ├── container.tsx               # "use client" + Store連携
+│   │   │       ├── container.test.tsx
+│   │   │       ├── presentational.tsx          # 純粋UI（props依存）
+│   │   │       └── presentational.test.tsx
+│   │   │
+│   │   ├── lobby/
+│   │   │   ├── page.tsx                        # Server Component
+│   │   │   └── _containers/
+│   │   │       ├── room-list/                  # ルーム一覧
+│   │   │       │   ├── index.ts
+│   │   │       │   ├── container.tsx
+│   │   │       │   ├── container.test.tsx
+│   │   │       │   ├── presentational.tsx
+│   │   │       │   └── presentational.test.tsx
+│   │   │       └── create-room-modal/          # ルーム作成モーダル
+│   │   │           ├── index.ts
+│   │   │           ├── container.tsx
+│   │   │           ├── container.test.tsx
+│   │   │           ├── presentational.tsx
+│   │   │           └── presentational.test.tsx
+│   │   │
+│   │   └── room/[roomId]/
+│   │       ├── page.tsx                        # Server Component
+│   │       └── _containers/
+│   │           ├── waiting-room/               # 待機室
+│   │           ├── role-reveal/                # 役職表示
+│   │           ├── question-phase/             # 質問フェーズ
+│   │           ├── voting-phase/               # 投票フェーズ
+│   │           └── result-screen/              # 結果画面
 │   │
 │   ├── components/
-│   │   ├── ui/                      # shadcn/ui
-│   │   ├── lobby/                   # RoomList, CreateRoomModal
-│   │   └── game/                    # WaitingRoom, QuestionPhase, VotingPhase, etc.
+│   │   ├── ui/                                 # shadcn/ui（変更なし）
+│   │   ├── providers/                          # Client Boundary集約
+│   │   │   ├── websocket-provider.tsx          # "use client"
+│   │   │   └── websocket-provider.test.tsx
+│   │   └── shared/                             # 複数ページで共有
+│   │       ├── chat-panel/                     # チャットパネル
+│   │       │   ├── index.ts
+│   │       │   ├── container.tsx
+│   │       │   ├── container.test.tsx
+│   │       │   ├── presentational.tsx
+│   │       │   └── presentational.test.tsx
+│   │       └── timer/                          # タイマー
+│   │           ├── index.ts
+│   │           ├── container.tsx
+│   │           ├── container.test.tsx
+│   │           ├── presentational.tsx
+│   │           └── presentational.test.tsx
 │   │
 │   ├── hooks/
-│   │   ├── useWebSocket.ts          # WebSocket接続管理
-│   │   └── useWebSocket.test.ts     # フックテスト
+│   │   ├── useWebSocket.ts                     # WebSocket接続管理
+│   │   └── useWebSocket.test.ts
 │   │
-│   ├── stores/                      # Zustand stores
+│   ├── stores/                                 # Zustand stores（変更なし）
 │   │   ├── connectionStore.ts
 │   │   ├── connectionStore.test.ts
 │   │   ├── userStore.ts
@@ -77,23 +127,23 @@ client/
 │   │   ├── roomStore.test.ts
 │   │   ├── gameStore.ts
 │   │   ├── gameStore.test.ts
-│   │   ├── chatStore.ts             # プレイヤー間チャット
+│   │   ├── chatStore.ts
 │   │   └── chatStore.test.ts
 │   │
 │   ├── lib/
 │   │   └── websocket/
-│   │       ├── client.ts            # WebSocketクライアント
+│   │       ├── client.ts
 │   │       ├── client.test.ts
-│   │       ├── handlers.ts          # メッセージハンドラ（純粋関数）
-│   │       └── handlers.test.ts     # 100%カバレッジ目標
+│   │       ├── handlers.ts
+│   │       └── handlers.test.ts
 │   │
 │   ├── types/
-│   │   └── index.ts                 # 型定義
+│   │   └── index.ts
 │   │
 │   └── test/
-│       └── setup.ts                 # テストセットアップ
+│       └── setup.ts
 │
-├── e2e/                             # Playwright E2Eテスト
+├── e2e/
 │   ├── name-setting.spec.ts
 │   ├── lobby.spec.ts
 │   └── game-flow.spec.ts
@@ -103,7 +153,10 @@ client/
 └── package.json
 ```
 
-**Structure Decision**: 既存のNext.js App Router構造を維持。各ファイルに対応する`.test.ts(x)`ファイルを同階層に配置（コロケーション）。
+**Structure Decision**:
+- **Container/Presentational分離**: 全UIコンポーネントをcontainer.tsx（Store連携）とpresentational.tsx（純粋UI）に分離
+- **`_containers/`コロケーション**: ページ固有のコンポーネントはページディレクトリ内の`_containers/`に配置
+- **テスト戦略**: Presentationalはprops mockのみでRTLテスト可能（テスト容易性向上）
 
 ## TDD実装順序
 
@@ -115,18 +168,50 @@ client/
 3. **stores/userStore.ts** - ユーザー状態管理
 4. **lib/websocket/client.ts** - WebSocketクライアント（mock-socket使用）
 5. **hooks/useWebSocket.ts** - 接続フック
+6. **components/providers/websocket-provider.tsx** - WebSocketProvider（Compositionパターン）
 
 ### Layer 2: ルーム管理（P1/P2優先度）
-6. **stores/roomStore.ts** - ルーム状態管理
-7. **stores/chatStore.ts** - プレイヤーチャット状態
-8. **components/lobby/** - ロビーUI
+7. **stores/roomStore.ts** - ルーム状態管理
+8. **stores/chatStore.ts** - プレイヤーチャット状態
+9. **app/lobby/_containers/** - ロビーUI（Container/Presentational分離）
 
 ### Layer 3: ゲームロジック（P2優先度）
-9. **stores/gameStore.ts** - ゲーム状態管理
-10. **components/game/** - ゲームUI
+10. **stores/gameStore.ts** - ゲーム状態管理
+11. **app/room/[roomId]/_containers/** - ゲームUI（Container/Presentational分離）
+12. **components/shared/** - 共有コンポーネント（ChatPanel, Timer）
 
 ### Layer 4: E2E（統合テスト）
-11. **e2e/*.spec.ts** - 主要フロー検証
+13. **e2e/*.spec.ts** - 主要フロー検証
+
+## Container/Presentationalパターン
+
+> 参考: akfm「Next.jsの考え方」Container/Presentationalパターン章
+
+各UIコンポーネントは以下の構造で実装：
+
+```tsx
+// container.tsx - "use client" + Store連携
+"use client"
+import { useXxxStore } from "@/stores/xxxStore"
+import { XxxPresentation } from "./presentational"
+
+export function XxxContainer() {
+  const data = useXxxStore((s) => s.data)
+  const action = useXxxStore((s) => s.action)
+  return <XxxPresentation data={data} onAction={action} />
+}
+
+// presentational.tsx - 純粋UI（props依存、"use client"不要）
+type Props = { data: DataType; onAction: (arg: ArgType) => void }
+
+export function XxxPresentation({ data, onAction }: Props) {
+  return <div>...</div>
+}
+```
+
+**テスト戦略**:
+- **Presentational**: RTL + props mock（Store mock不要、テスト容易）
+- **Container**: 統合テスト or 関数実行で戻り値検証
 
 ## Complexity Tracking
 
