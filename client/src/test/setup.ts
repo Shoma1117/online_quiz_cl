@@ -1,6 +1,23 @@
 import '@testing-library/jest-dom'
 import { vi } from 'vitest'
 
+// Radix UI コンポーネント用のポリフィル
+// JSDOMにはPointerEventのsetPointerCapture/releasePointerCapture/hasPointerCaptureがない
+Element.prototype.hasPointerCapture = () => false
+Element.prototype.setPointerCapture = () => {}
+Element.prototype.releasePointerCapture = () => {}
+Element.prototype.scrollIntoView = () => {}
+
+// ResizeObserver モック（Radix UI用）
+global.ResizeObserver = class ResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+// scrollIntoView モック（Radix UI Select用）
+window.HTMLElement.prototype.scrollIntoView = function () {}
+
 // WebSocket モック
 class MockWebSocket {
   static CONNECTING = 0
