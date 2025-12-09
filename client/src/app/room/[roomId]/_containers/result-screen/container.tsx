@@ -1,0 +1,89 @@
+/**
+ * ResultScreenContainer
+ *
+ * 結果表示画面のContainerコンポーネント
+ * - "use client" ディレクティブによりClient Componentとして動作
+ * - useGameStoreでresult, votesを取得
+ * - useRoomStoreでisHostを取得
+ * - useWebSocketでRESTART_GAME, LEAVE_ROOMメッセージ送信
+ * - LEFT_ROOM受信時: /lobbyに遷移
+ *
+ * @see docs/nextjs-basic-principle/part_2_container_presentational_pattern.md
+ * @see docs/specs/client-tdd/tasks.md - 10.1 ResultScreenコンポーネント
+ */
+'use client'
+
+import { useCallback, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { ResultScreenPresentation } from './presentational'
+import { useWebSocket } from '@/components/providers/websocket-provider'
+import { useGameStore } from '@/stores/gameStore'
+import { useRoomStore } from '@/stores/roomStore'
+import { Card, CardContent } from '@/components/ui/card'
+import type { ServerMessage } from '@/types/websocket'
+
+/**
+ * 結果表示画面のContainer Component
+ */
+export function ResultScreenContainer() {
+  const router = useRouter()
+  const { connect, send, subscribe, unsubscribe } = useWebSocket()
+  const { result, votes } = useGameStore()
+  const { isHost } = useRoomStore()
+
+  // WebSocket接続を確保
+  useEffect(() => {
+    connect()
+  }, [connect])
+
+  // LEFT_ROOMメッセージハンドラ
+  useEffect(() => {
+    const handleLeftRoom = (_message: ServerMessage) => {
+      router.push('/lobby')
+    }
+
+    subscribe('LEFT_ROOM', handleLeftRoom)
+    return () => {
+      unsubscribe('LEFT_ROOM', handleLeftRoom)
+    }
+  }, [subscribe, unsubscribe, router])
+
+  // 再戦リクエスト
+  const handleRestart = useCallback(() => {
+    send({
+      type: 'RESTART_GAME',
+    })
+  }, [send])
+
+  // ロビーに戻る
+  const handleLeave = useCallback(() => {
+    send({
+      type: 'LEAVE_ROOM',
+    })
+  }, [send])
+
+  // resultがnullの場合はローディング表示
+  if (!result) {
+    return (
+      <div className="w-full max-w-2xl mx-auto">
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-center text-muted-foreground">読み込み中...</p>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  return (
+    <ResultScreenPresentation
+      winner={result.winnerTeam}
+      insiderNickName={result.insiderNickName}
+      votes={votes}
+      correctAnswer={result.correctAnswer}
+      isHost={isHost}
+      onRestart={handleRestart}
+      onLeave={handleLeave}
+    />
+  )
+}
