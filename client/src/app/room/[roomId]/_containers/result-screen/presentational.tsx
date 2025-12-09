@@ -42,7 +42,13 @@ export function ResultScreenPresentation({
       </Card>
 
       {/* 勝利チーム */}
-      <Card className={winner === 'CITIZEN' ? 'border-blue-500 bg-blue-50' : 'border-red-500 bg-red-50'}>
+      <Card
+        className={
+          winner === 'CITIZEN'
+            ? 'border-blue-500 bg-blue-50 dark:bg-blue-950 dark:border-blue-400'
+            : 'border-red-500 bg-red-50 dark:bg-red-950 dark:border-red-400'
+        }
+      >
         <CardContent className="pt-6">
           <p className="text-center text-2xl font-bold">
             {winner === 'CITIZEN' ? '市民チームの勝利!' : 'インサイダーの勝利!'}

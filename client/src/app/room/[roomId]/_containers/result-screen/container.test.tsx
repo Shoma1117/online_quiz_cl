@@ -39,16 +39,26 @@ vi.mock('@/components/providers/websocket-provider', () => ({
 describe('ResultScreenContainer', () => {
   const mockResult: GameResult = {
     reason: 'VOTING_COMPLETED',
-    insiderId: 'insider-123',
+    insiderId: 'player-1',
     insiderNickName: 'Alice',
     insiderCaught: true,
     winnerTeam: 'CITIZEN',
     correctAnswer: 'りんご',
   }
 
+  // 投票結果（ID形式）- GameStoreに格納される形式
   const mockVotes: Record<string, string[]> = {
     'player-1': ['player-2', 'player-3'],
+    'player-2': ['player-4'],
   }
+
+  // プレイヤーリスト（IDとニックネームのマッピング）
+  const mockPlayers = [
+    { playerId: 'player-1', nickName: 'Alice' },
+    { playerId: 'player-2', nickName: 'Bob' },
+    { playerId: 'player-3', nickName: 'Charlie' },
+    { playerId: 'player-4', nickName: 'David' },
+  ]
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -59,18 +69,19 @@ describe('ResultScreenContainer', () => {
   describe('GameStore連携', () => {
     it('GameStoreのresultがPresentationalに渡される', () => {
       useGameStore.getState().setResult(mockResult)
-      useGameStore.getState().setVotes(mockVotes)
+      // votesなしでテスト（インサイダー名の重複を避ける）
 
       render(<ResultScreenContainer />)
 
       expect(screen.getByText(/市民チームの勝利/)).toBeInTheDocument()
-      expect(screen.getByText(/Alice/)).toBeInTheDocument()
+      expect(screen.getByText('Alice')).toBeInTheDocument() // インサイダー名
       expect(screen.getByText(/りんご/)).toBeInTheDocument()
     })
 
     it('GameStoreのvotesがPresentationalに渡される', () => {
       useGameStore.getState().setResult(mockResult)
       useGameStore.getState().setVotes(mockVotes)
+      useRoomStore.getState().setPlayers(mockPlayers)
 
       render(<ResultScreenContainer />)
 
@@ -84,6 +95,39 @@ describe('ResultScreenContainer', () => {
       render(<ResultScreenContainer />)
 
       expect(screen.queryByText(/投票結果/)).not.toBeInTheDocument()
+    })
+
+    it('投票結果のプレイヤーIDがニックネームに変換されて表示される', () => {
+      useGameStore.getState().setResult(mockResult)
+      useGameStore.getState().setVotes(mockVotes)
+      useRoomStore.getState().setPlayers(mockPlayers)
+
+      render(<ResultScreenContainer />)
+
+      // 投票結果セクションでニックネームが表示される
+      // Alice: インサイダー名（1箇所）+ 投票対象（1箇所）= 2箇所
+      const aliceElements = screen.getAllByText('Alice')
+      expect(aliceElements.length).toBeGreaterThanOrEqual(2)
+
+      // Bob: 投票対象として1箇所
+      expect(screen.getByText('Bob')).toBeInTheDocument()
+
+      // IDが直接表示されていないことを確認（投票結果セクション内）
+      expect(screen.queryByText('player-1')).not.toBeInTheDocument()
+      expect(screen.queryByText('player-2')).not.toBeInTheDocument()
+    })
+
+    it('プレイヤーリストにないIDはそのまま表示される（フォールバック）', () => {
+      useGameStore.getState().setResult(mockResult)
+      useGameStore.getState().setVotes({ 'unknown-player': ['player-2'] })
+      useRoomStore.getState().setPlayers(mockPlayers)
+
+      render(<ResultScreenContainer />)
+
+      // 未知のIDはそのまま表示される
+      expect(screen.getByText('unknown-player')).toBeInTheDocument()
+      // 投票者は得票数としてのみ表示（名前は表示されない）
+      expect(screen.getByText('1票')).toBeInTheDocument()
     })
   })
 

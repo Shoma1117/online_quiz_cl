@@ -80,6 +80,15 @@ describe('ResultScreenPresentation', () => {
 
       expect(screen.queryByText(/投票結果/)).not.toBeInTheDocument()
     })
+
+    it('votes={}（空オブジェクト）の場合、投票結果セクションは表示されるが項目なし', () => {
+      render(<ResultScreenPresentation {...defaultProps} votes={{}} />)
+
+      // セクションは表示される
+      expect(screen.getByText(/投票結果/)).toBeInTheDocument()
+      // 投票項目がないことを確認（リストが空）
+      expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+    })
   })
 
   describe('正解表示', () => {

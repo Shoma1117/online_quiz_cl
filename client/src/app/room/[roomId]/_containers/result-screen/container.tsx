@@ -4,16 +4,17 @@
  * 結果表示画面のContainerコンポーネント
  * - "use client" ディレクティブによりClient Componentとして動作
  * - useGameStoreでresult, votesを取得
- * - useRoomStoreでisHostを取得
+ * - useRoomStoreでisHost, playersを取得
  * - useWebSocketでRESTART_GAME, LEAVE_ROOMメッセージ送信
  * - LEFT_ROOM受信時: /lobbyに遷移
+ * - votesのプレイヤーIDをニックネームに変換してPresentationalに渡す
  *
  * @see docs/nextjs-basic-principle/part_2_container_presentational_pattern.md
  * @see docs/specs/client-tdd/tasks.md - 10.1 ResultScreenコンポーネント
  */
 'use client'
 
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { ResultScreenPresentation } from './presentational'
 import { useWebSocket } from '@/components/providers/websocket-provider'
@@ -29,7 +30,27 @@ export function ResultScreenContainer() {
   const router = useRouter()
   const { connect, send, subscribe, unsubscribe } = useWebSocket()
   const { result, votes } = useGameStore()
-  const { isHost } = useRoomStore()
+  const { isHost, players } = useRoomStore()
+
+  // プレイヤーIDからニックネームへの変換関数
+  const getPlayerNickName = useCallback(
+    (playerId: string): string => {
+      const player = players.find((p) => p.playerId === playerId)
+      return player?.nickName ?? playerId
+    },
+    [players]
+  )
+
+  // votesのIDをニックネームに変換
+  const votesWithNickNames = useMemo(() => {
+    if (!votes) return null
+    const converted: Record<string, string[]> = {}
+    for (const [targetId, voterIds] of Object.entries(votes)) {
+      const targetNickName = getPlayerNickName(targetId)
+      converted[targetNickName] = voterIds.map(getPlayerNickName)
+    }
+    return converted
+  }, [votes, getPlayerNickName])
 
   // WebSocket接続を確保
   useEffect(() => {
@@ -79,7 +100,7 @@ export function ResultScreenContainer() {
     <ResultScreenPresentation
       winner={result.winnerTeam}
       insiderNickName={result.insiderNickName}
-      votes={votes}
+      votes={votesWithNickNames}
       correctAnswer={result.correctAnswer}
       isHost={isHost}
       onRestart={handleRestart}
