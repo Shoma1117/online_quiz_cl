@@ -95,4 +95,87 @@ describe('LobbyPage', () => {
       })
     })
   })
+
+  /**
+   * チャット表示制御テスト (AS-005-6)
+   * ルームに参加していない状態（ロビー）では、チャット機能は表示されない
+   */
+  describe('チャット表示制御 (AS-005-6)', () => {
+    it('ロビー画面でChatPanelが表示されない', async () => {
+      mockServer.on('connection', (socket) => {
+        socket.on('message', (data) => {
+          const message = JSON.parse(data as string)
+          if (message.type === 'GET_ROOM_LIST') {
+            socket.send(
+              JSON.stringify({
+                type: 'ROOM_LIST',
+                rooms: [],
+              })
+            )
+          }
+        })
+      })
+
+      render(<LobbyPage />, { wrapper })
+
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: /ロビー/i })).toBeInTheDocument()
+      })
+
+      // ChatPanelのUIが存在しないことを確認
+      // ChatPanelPresentationはrole="log"でaria-label="チャットメッセージ"を持つ
+      expect(screen.queryByRole('log', { name: /チャットメッセージ/i })).not.toBeInTheDocument()
+    })
+
+    it('ロビー画面でチャット入力フォームが表示されない', async () => {
+      mockServer.on('connection', (socket) => {
+        socket.on('message', (data) => {
+          const message = JSON.parse(data as string)
+          if (message.type === 'GET_ROOM_LIST') {
+            socket.send(
+              JSON.stringify({
+                type: 'ROOM_LIST',
+                rooms: [],
+              })
+            )
+          }
+        })
+      })
+
+      render(<LobbyPage />, { wrapper })
+
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: /ロビー/i })).toBeInTheDocument()
+      })
+
+      // チャット入力フォームが存在しないことを確認
+      expect(screen.queryByRole('form', { name: /チャット入力フォーム/i })).not.toBeInTheDocument()
+    })
+
+    it('ロビー画面でチャットメッセージ送信ボタンが表示されない', async () => {
+      mockServer.on('connection', (socket) => {
+        socket.on('message', (data) => {
+          const message = JSON.parse(data as string)
+          if (message.type === 'GET_ROOM_LIST') {
+            socket.send(
+              JSON.stringify({
+                type: 'ROOM_LIST',
+                rooms: [],
+              })
+            )
+          }
+        })
+      })
+
+      render(<LobbyPage />, { wrapper })
+
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: /ロビー/i })).toBeInTheDocument()
+      })
+
+      // チャット送信ボタンが存在しないことを確認
+      // 「ルームを作成」ボタンは存在するが、「送信」ボタンは存在しない
+      expect(screen.queryByRole('button', { name: /送信/i })).not.toBeInTheDocument()
+    })
+  })
 })

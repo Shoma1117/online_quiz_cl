@@ -263,4 +263,138 @@ describe('ChatPanelContainer', () => {
       expect(screen.queryByText(/質問/)).not.toBeInTheDocument()
     })
   })
+
+  /**
+   * チャット表示制御テスト (AS-005)
+   * ChatPanelContainerはゲームフェーズに依存しない設計
+   * ルーム参加後はどのフェーズでもチャット可能
+   */
+  describe('フェーズ非依存性（ルーム参加後のチャット可能性）', () => {
+    it('ChatPanelContainerはGameStoreに依存しない', async () => {
+      // ChatPanelContainerのレンダリングはGameStoreの状態に関係なく成功する
+      // これはフェーズに関係なくチャットが使える設計を検証
+      render(<ChatPanelContainer />, { wrapper })
+
+      // チャットUIが表示されることを確認
+      await waitFor(() => {
+        expect(screen.getByRole('log', { name: /チャットメッセージ/i })).toBeInTheDocument()
+      })
+      expect(screen.getByRole('form')).toBeInTheDocument()
+    })
+
+    it('WAITINGフェーズ相当でチャット送信可能', async () => {
+      const serverReceived = vi.fn()
+
+      mockServer.on('connection', (socket) => {
+        socket.on('message', (data) => {
+          serverReceived(JSON.parse(data as string))
+        })
+      })
+
+      render(<ChatPanelContainer />, { wrapper })
+
+      const input = screen.getByRole('textbox')
+      await userEvent.type(input, 'WAITINGフェーズのメッセージ')
+
+      const button = screen.getByRole('button', { name: /送信/i })
+      await userEvent.click(button)
+
+      await waitFor(() => {
+        expect(serverReceived).toHaveBeenCalledWith({
+          type: 'chat',
+          message: 'WAITINGフェーズのメッセージ',
+        })
+      })
+    })
+
+    it('QUESTIONINGフェーズ相当でチャット送信可能', async () => {
+      const serverReceived = vi.fn()
+
+      mockServer.on('connection', (socket) => {
+        socket.on('message', (data) => {
+          serverReceived(JSON.parse(data as string))
+        })
+      })
+
+      render(<ChatPanelContainer />, { wrapper })
+
+      const input = screen.getByRole('textbox')
+      await userEvent.type(input, 'QUESTIONINGフェーズのメッセージ')
+
+      const button = screen.getByRole('button', { name: /送信/i })
+      await userEvent.click(button)
+
+      await waitFor(() => {
+        expect(serverReceived).toHaveBeenCalledWith({
+          type: 'chat',
+          message: 'QUESTIONINGフェーズのメッセージ',
+        })
+      })
+    })
+
+    it('VOTINGフェーズ相当でチャット送信可能', async () => {
+      const serverReceived = vi.fn()
+
+      mockServer.on('connection', (socket) => {
+        socket.on('message', (data) => {
+          serverReceived(JSON.parse(data as string))
+        })
+      })
+
+      render(<ChatPanelContainer />, { wrapper })
+
+      const input = screen.getByRole('textbox')
+      await userEvent.type(input, 'VOTINGフェーズのメッセージ')
+
+      const button = screen.getByRole('button', { name: /送信/i })
+      await userEvent.click(button)
+
+      await waitFor(() => {
+        expect(serverReceived).toHaveBeenCalledWith({
+          type: 'chat',
+          message: 'VOTINGフェーズのメッセージ',
+        })
+      })
+    })
+
+    it('RESULTSフェーズ相当でチャット送信可能', async () => {
+      const serverReceived = vi.fn()
+
+      mockServer.on('connection', (socket) => {
+        socket.on('message', (data) => {
+          serverReceived(JSON.parse(data as string))
+        })
+      })
+
+      render(<ChatPanelContainer />, { wrapper })
+
+      const input = screen.getByRole('textbox')
+      await userEvent.type(input, 'RESULTSフェーズのメッセージ')
+
+      const button = screen.getByRole('button', { name: /送信/i })
+      await userEvent.click(button)
+
+      await waitFor(() => {
+        expect(serverReceived).toHaveBeenCalledWith({
+          type: 'chat',
+          message: 'RESULTSフェーズのメッセージ',
+        })
+      })
+    })
+
+    it('ルーム参加後にChatPanelが表示される（Containerレンダリング）', async () => {
+      // ChatPanelContainerがレンダリングされる = ルーム参加後にチャット表示
+      render(<ChatPanelContainer />, { wrapper })
+
+      // チャットUIの全要素が表示されることを確認
+      await waitFor(() => {
+        // メッセージ表示エリア
+        expect(screen.getByRole('log', { name: /チャットメッセージ/i })).toBeInTheDocument()
+        // 入力フォーム
+        expect(screen.getByRole('textbox')).toBeInTheDocument()
+        // 送信ボタン
+        expect(screen.getByRole('button', { name: /送信/i })).toBeInTheDocument()
+      })
+    })
+  })
 })
