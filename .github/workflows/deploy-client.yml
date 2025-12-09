@@ -39,18 +39,16 @@ jobs:
 
       - name: Deploy to Cloudflare Pages (Production)
         if: github.ref == 'refs/heads/main'
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: online-quiz-client
-          directory: ./client/.vercel/output/static
+          command: pages deploy ./client/.vercel/output/static --project-name=online-quiz-client --commit-hash=${{ github.sha }} --commit-message="Deploy main (${{ github.sha }})"
 
       - name: Deploy to Cloudflare Pages (Development)
         if: github.ref == 'refs/heads/develop'
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: online-quiz-client-dev
-          directory: ./client/.vercel/output/static
+          command: pages deploy ./client/.vercel/output/static --project-name=online-quiz-client-dev --commit-hash=${{ github.sha }} --commit-message="Deploy develop (${{ github.sha }})"
