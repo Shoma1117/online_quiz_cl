@@ -310,5 +310,84 @@ describe('LobbyContainer', () => {
         })
       })
     })
+
+    it('PLAYER_JOINED受信後にルームページへ遷移する', async () => {
+      mockServer.on('connection', (socket) => {
+        socket.on('message', (data) => {
+          const message = JSON.parse(data as string)
+          if (message.type === 'GET_ROOM_LIST') {
+            socket.send(
+              JSON.stringify({
+                type: 'ROOM_LIST',
+                rooms: mockRooms,
+              })
+            )
+          }
+          if (message.type === 'JOIN_ROOM') {
+            socket.send(
+              JSON.stringify({
+                type: 'PLAYER_JOINED',
+                nickName: 'テストユーザー',
+                playerList: ['ホスト1', 'テストユーザー'],
+                currentCount: 2,
+              })
+            )
+          }
+        })
+      })
+
+      render(<LobbyContainer />, { wrapper })
+
+      const roomItem = await screen.findByText('テストルーム1')
+      await userEvent.click(roomItem)
+
+      await waitFor(() => {
+        expect(mockPush).toHaveBeenCalledWith('/room/room-1')
+      })
+    })
+  })
+
+  describe('ルーム作成後の遷移', () => {
+    it('ROOM_CREATED受信後にルームページへ遷移する', async () => {
+      mockServer.on('connection', (socket) => {
+        socket.on('message', (data) => {
+          const message = JSON.parse(data as string)
+          if (message.type === 'GET_ROOM_LIST') {
+            socket.send(
+              JSON.stringify({
+                type: 'ROOM_LIST',
+                rooms: [],
+              })
+            )
+          }
+          if (message.type === 'CREATE_ROOM') {
+            socket.send(
+              JSON.stringify({
+                type: 'ROOM_CREATED',
+                roomId: 'new-room-123',
+              })
+            )
+          }
+        })
+      })
+
+      render(<LobbyContainer />, { wrapper })
+
+      // ルーム作成ボタンをクリック
+      const createButton = await screen.findByRole('button', { name: /ルームを作成|新規作成|作成/i })
+      await userEvent.click(createButton)
+
+      // モーダル内のフォームを入力
+      const roomNameInput = await screen.findByLabelText(/ルーム名/i)
+      await userEvent.type(roomNameInput, 'テストルーム')
+
+      // 作成ボタンをクリック
+      const submitButton = screen.getByRole('button', { name: /作成$/i })
+      await userEvent.click(submitButton)
+
+      await waitFor(() => {
+        expect(mockPush).toHaveBeenCalledWith('/room/new-room-123')
+      })
+    })
   })
 })
