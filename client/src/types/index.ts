@@ -1,145 +1,116 @@
-// Game Types
-export type GamePhase =
-  | 'WAITING'
-  | 'ROLE_ASSIGNING'
-  | 'QUESTIONING'
-  | 'VOTING'
-  | 'RESULTS'
+/**
+ * Type Definitions Index
+ *
+ * このファイルはプロジェクト全体で使用する型定義を集約する。
+ * WebSocketメッセージ型とクライアント側状態管理用型を提供する。
+ *
+ * @see docs/specs/client-tdd/data-model.md
+ */
 
-export type Role = 'INSIDER' | 'CITIZEN' | 'NONE'
+// =============================================================================
+// WebSocket型（Re-export）
+// =============================================================================
 
-export type WinnerTeam = 'INSIDER' | 'CITIZEN'
+export * from './websocket'
 
-// Player Types
-export interface Player {
-  playerId: string
-  nickName: string
-  isHost?: boolean
+// =============================================================================
+// 接続状態（Connection State）
+// =============================================================================
+
+export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error'
+
+export interface ConnectionState {
+  status: ConnectionStatus
+  sessionId: string | null
+  error: string | null
+  reconnectAttempts: number
 }
+
+// =============================================================================
+// ユーザー状態（User State）
+// =============================================================================
+
+export interface UserState {
+  nickName: string | null
+  isNameSet: boolean
+}
+
+// =============================================================================
+// プレイヤー（ゲーム用拡張）
+// =============================================================================
+
+import type { Player, Role } from './websocket'
 
 export interface GamePlayer extends Player {
-  role?: Role
-  hasVoted?: boolean
-}
-
-// Room Types
-export interface Room {
-  roomId: string
-  roomName: string
-  category: string
-  hostName: string
-  currentCount: number
-  playerCount: number
-}
-
-// Message Types (Client → Server)
-export interface SetNameMessage {
-  type: 'SET_NAME'
-  nickName: string
-}
-
-export interface CreateRoomMessage {
-  type: 'CREATE_ROOM'
-  roomName: string
-  category: string
-}
-
-export interface JoinRoomMessage {
-  type: 'JOIN_ROOM'
-  roomId: string
-}
-
-export interface AskQuestionMessage {
-  type: 'ASK_QUESTION'
-  question: string
-}
-
-export interface SubmitAnswerMessage {
-  type: 'SUBMIT_ANSWER'
-  answer: string
-}
-
-export interface VoteInsiderMessage {
-  type: 'VOTE_INSIDER'
-  targetPlayerId: string
-}
-
-export type ClientMessage =
-  | SetNameMessage
-  | CreateRoomMessage
-  | JoinRoomMessage
-  | { type: 'GET_ROOM_LIST' }
-  | { type: 'LEAVE_ROOM' }
-  | { type: 'START_GAME' }
-  | AskQuestionMessage
-  | SubmitAnswerMessage
-  | VoteInsiderMessage
-  | { type: 'RESTART_GAME' }
-
-// Message Types (Server → Client)
-export interface RoomListMessage {
-  type: 'ROOM_LIST'
-  rooms: Room[]
-}
-
-export interface RoleAssignedMessage {
-  type: 'ROLE_ASSIGNED'
   role: Role
-  topic?: string // Only for INSIDER
+  hasVoted: boolean
 }
 
-export interface LLMAnswerMessage {
-  type: 'LLM_ANSWER'
-  question: string
-  answer: string
-  playerNickName: string
+// =============================================================================
+// ルーム状態（Room State）
+// =============================================================================
+
+import type { Room } from './websocket'
+
+export interface RoomState {
+  currentRoom: Room | null
+  rooms: Room[]
+  players: Player[]
+  isHost: boolean
 }
 
-export interface AnswerResultMessage {
-  type: 'ANSWER_RESULT'
-  correct: boolean
-  playerNickName: string
-  correctAnswer?: string
-}
+// =============================================================================
+// ゲーム状態（Game State）
+// =============================================================================
 
-export interface VotingStartedMessage {
-  type: 'VOTING_STARTED'
-  timeLimit: number
-  votablePlayers: Player[]
-}
+import type { GamePhase, GameEndReason, WinnerTeam } from './websocket'
 
-export interface GameEndedMessage {
-  type: 'GAME_ENDED'
+export interface GameResult {
   insiderCaught: boolean
   winnerTeam: WinnerTeam
   insiderNickName: string
   insiderId: string
-  votes: Record<string, string>
-  reason: string
+  reason: GameEndReason
 }
 
-export type ServerMessage =
-  | { type: 'NAME_SET' }
-  | { type: 'ROOM_CREATED'; roomId: string; roomName: string }
-  | RoomListMessage
-  | { type: 'PLAYER_JOINED'; playerName: string; playerList: Player[] }
-  | { type: 'PLAYER_LEFT'; playerName: string }
-  | { type: 'LEFT_ROOM' }
-  | { type: 'GAME_STARTED'; playerList: Player[] }
-  | RoleAssignedMessage
-  | LLMAnswerMessage
-  | AnswerResultMessage
-  | VotingStartedMessage
-  | { type: 'VOTE_ACCEPTED'; playerId: string }
-  | GameEndedMessage
-  | { type: 'GAME_RESTARTED' }
-  | { type: string; message?: string } // Error messages
+export interface GameState {
+  phase: GamePhase
+  myRole: Role
+  topic: string | null // インサイダーのみ
+  timeRemaining: number
+  qaMessages: QAMessage[]
+  correctAnswer: string | null
+  votablePlayers: Player[]
+  myVote: string | null
+  votes: Record<string, string[]> // 被投票者ID → 投票者ID[]
+  result: GameResult | null
+}
 
-// Chat Message
-export interface ChatMessage {
+// =============================================================================
+// Q&Aメッセージ
+// =============================================================================
+
+export type QAMessageType = 'question' | 'answer' | 'result'
+
+export interface QAMessage {
   id: string
-  type: 'question' | 'answer' | 'system' | 'result'
-  playerName?: string
+  type: QAMessageType
+  playerName: string | null // 'answer' の場合は null
   content: string
   timestamp: number
+}
+
+// =============================================================================
+// プレイヤーチャット
+// =============================================================================
+
+export interface PlayerChatMessage {
+  id: string
+  nickName: string
+  message: string
+  timestamp: number
+}
+
+export interface ChatState {
+  messages: PlayerChatMessage[]
 }
