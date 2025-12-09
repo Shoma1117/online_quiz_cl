@@ -13,6 +13,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { LobbyPresentation } from './presentational'
+import { CreateRoomModalContainer } from '../create-room-modal'
 import { useRoomStore } from '@/stores/roomStore'
 import { useWebSocket } from '@/components/providers/websocket-provider'
 import type { ServerMessage, RoomListMessage } from '@/types/websocket'
@@ -74,13 +75,17 @@ export function LobbyContainer() {
   }, [])
 
   return (
-    <LobbyPresentation
-      rooms={rooms}
-      isLoading={isLoading}
-      isCreateModalOpen={isCreateModalOpen}
-      onRoomClick={handleRoomClick}
-      onCreateRoomClick={handleCreateRoomClick}
-      onCloseCreateModal={handleCloseCreateModal}
-    />
+    <>
+      <LobbyPresentation
+        rooms={rooms}
+        isLoading={isLoading}
+        onRoomClick={handleRoomClick}
+        onCreateRoomClick={handleCreateRoomClick}
+      />
+      <CreateRoomModalContainer
+        isOpen={isCreateModalOpen}
+        onClose={handleCloseCreateModal}
+      />
+    </>
   )
 }

@@ -16,42 +16,8 @@ import type { Room } from '@/types/websocket'
 export interface LobbyPresentationProps {
   rooms: Room[]
   isLoading: boolean
-  isCreateModalOpen: boolean
   onRoomClick: (roomId: string) => void
   onCreateRoomClick: () => void
-  onCloseCreateModal: () => void
-}
-
-/**
- * ルーム作成モーダル（プレースホルダー）
- * Issue #14 で詳細実装
- */
-function CreateRoomModal({
-  isOpen,
-  onClose,
-}: {
-  isOpen: boolean
-  onClose: () => void
-}) {
-  if (!isOpen) return null
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
-    >
-      <div className="bg-background p-6 rounded-lg shadow-lg max-w-md w-full mx-4">
-        <h2 className="text-xl font-semibold mb-4">ルームを作成</h2>
-        <p className="text-muted-foreground mb-4">
-          ルーム作成機能は Issue #14 で実装予定
-        </p>
-        <Button onClick={onClose} variant="outline">
-          閉じる
-        </Button>
-      </div>
-    </div>
-  )
 }
 
 /**
@@ -60,10 +26,8 @@ function CreateRoomModal({
 export function LobbyPresentation({
   rooms,
   isLoading,
-  isCreateModalOpen,
   onRoomClick,
   onCreateRoomClick,
-  onCloseCreateModal,
 }: LobbyPresentationProps) {
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
@@ -79,8 +43,6 @@ export function LobbyPresentation({
           onJoin={onRoomClick}
         />
       </main>
-
-      <CreateRoomModal isOpen={isCreateModalOpen} onClose={onCloseCreateModal} />
     </div>
   )
 }
