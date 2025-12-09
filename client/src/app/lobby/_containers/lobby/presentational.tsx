@@ -4,11 +4,13 @@
  * ロビー画面のPresentationalコンポーネント
  * - 純粋なUIコンポーネント（propsのみに依存）
  * - Container Componentから呼び出される
+ * - RoomListPresentationを使用してルーム一覧を表示
  *
  * @see docs/nextjs-basic-principle/part_2_container_presentational_pattern.md
  */
 
 import { Button } from '@/components/ui/button'
+import { RoomListPresentation } from '../room-list/presentational'
 import type { Room } from '@/types/websocket'
 
 export interface LobbyPresentationProps {
@@ -18,63 +20,6 @@ export interface LobbyPresentationProps {
   onRoomClick: (roomId: string) => void
   onCreateRoomClick: () => void
   onCloseCreateModal: () => void
-}
-
-/**
- * ルームカードコンポーネント
- */
-function RoomCard({
-  room,
-  onClick,
-}: {
-  room: Room
-  onClick: (roomId: string) => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onClick(room.roomId)}
-      className="w-full p-4 border rounded-lg hover:bg-accent transition-colors text-left"
-    >
-      <div className="flex justify-between items-start">
-        <div>
-          <h3 className="font-semibold text-lg">{room.roomName}</h3>
-          <p className="text-sm text-muted-foreground">
-            ホスト: {room.hostName}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            カテゴリ: {room.category}
-          </p>
-        </div>
-        <div className="text-sm text-muted-foreground">
-          {room.currentCount ?? 0} / {room.playerCount}
-        </div>
-      </div>
-    </button>
-  )
-}
-
-/**
- * 空のルーム一覧表示
- */
-function EmptyRoomList() {
-  return (
-    <div className="text-center py-12 text-muted-foreground">
-      <p>ルームがありません</p>
-      <p className="text-sm mt-2">新しいルームを作成してゲームを始めましょう</p>
-    </div>
-  )
-}
-
-/**
- * ローディング表示
- */
-function LoadingState() {
-  return (
-    <div className="text-center py-12 text-muted-foreground">
-      <p>読み込み中...</p>
-    </div>
-  )
 }
 
 /**
@@ -128,17 +73,11 @@ export function LobbyPresentation({
       </header>
 
       <main>
-        {isLoading ? (
-          <LoadingState />
-        ) : rooms.length === 0 ? (
-          <EmptyRoomList />
-        ) : (
-          <div className="space-y-4">
-            {rooms.map((room) => (
-              <RoomCard key={room.roomId} room={room} onClick={onRoomClick} />
-            ))}
-          </div>
-        )}
+        <RoomListPresentation
+          rooms={rooms}
+          isLoading={isLoading}
+          onJoin={onRoomClick}
+        />
       </main>
 
       <CreateRoomModal isOpen={isCreateModalOpen} onClose={onCloseCreateModal} />
