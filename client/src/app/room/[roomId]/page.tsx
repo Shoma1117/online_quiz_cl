@@ -8,6 +8,8 @@
  * @see docs/nextjs-basic-principle/part_2_container_presentational_pattern.md
  */
 
+export const runtime = 'edge'
+
 import { RoomPhaseControllerContainer } from './_containers/room-phase-controller'
 
 interface RoomPageProps {
