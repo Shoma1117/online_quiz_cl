@@ -178,6 +178,63 @@ describe('NameFormPresentation', () => {
     })
   })
 
+  describe('入力サニタイズ - 特殊文字対応', () => {
+    it('絵文字を含む値が正しく表示される', () => {
+      render(<NameFormPresentation {...defaultProps} value="🎮プレイヤー🎲" />)
+
+      const input = screen.getByRole('textbox', { name: /ニックネーム/i })
+      expect(input).toHaveValue('🎮プレイヤー🎲')
+    })
+
+    it('絵文字入力時にonChangeが呼ばれる', async () => {
+      const onChange = vi.fn()
+      render(<NameFormPresentation {...defaultProps} onChange={onChange} />)
+
+      const input = screen.getByRole('textbox', { name: /ニックネーム/i })
+      await userEvent.type(input, '🎮')
+
+      expect(onChange).toHaveBeenCalled()
+    })
+
+    it('HTMLタグを含む値が正しく表示される', () => {
+      render(<NameFormPresentation {...defaultProps} value="<b>太字</b>" />)
+
+      const input = screen.getByRole('textbox', { name: /ニックネーム/i })
+      expect(input).toHaveValue('<b>太字</b>')
+    })
+
+    it('特殊記号を含む値が正しく表示される', () => {
+      render(<NameFormPresentation {...defaultProps} value="User@#$%" />)
+
+      const input = screen.getByRole('textbox', { name: /ニックネーム/i })
+      expect(input).toHaveValue('User@#$%')
+    })
+
+    it('日本語と英数字の混在した値が正しく表示される', () => {
+      render(<NameFormPresentation {...defaultProps} value="プレイヤー123" />)
+
+      const input = screen.getByRole('textbox', { name: /ニックネーム/i })
+      expect(input).toHaveValue('プレイヤー123')
+    })
+  })
+
+  describe('入力サニタイズ - 極端な入力', () => {
+    it('長い値でも正しく表示される', () => {
+      const longValue = 'あ'.repeat(20)
+      render(<NameFormPresentation {...defaultProps} value={longValue} />)
+
+      const input = screen.getByRole('textbox', { name: /ニックネーム/i })
+      expect(input).toHaveValue(longValue)
+    })
+
+    it('空白を含む値が正しく表示される', () => {
+      render(<NameFormPresentation {...defaultProps} value="  前後スペース  " />)
+
+      const input = screen.getByRole('textbox', { name: /ニックネーム/i })
+      expect(input).toHaveValue('  前後スペース  ')
+    })
+  })
+
   describe('アクセシビリティ', () => {
     it('入力フィールドにラベルが関連付けられている', () => {
       render(<NameFormPresentation {...defaultProps} />)

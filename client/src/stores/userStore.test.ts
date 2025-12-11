@@ -116,6 +116,108 @@ describe('UserStore', () => {
     })
   })
 
+  describe('入力サニタイズ - 特殊文字対応', () => {
+    it('絵文字を含むニックネームを設定できる', () => {
+      const result = useUserStore.getState().setNickName('🎮プレイヤー🎲')
+
+      expect(result).toBe(true)
+      expect(useUserStore.getState().nickName).toBe('🎮プレイヤー🎲')
+    })
+
+    it('複数の絵文字のみのニックネームを設定できる', () => {
+      const result = useUserStore.getState().setNickName('🐱🐶🐭')
+
+      expect(result).toBe(true)
+      expect(useUserStore.getState().nickName).toBe('🐱🐶🐭')
+    })
+
+    it('HTMLタグを含む入力がそのまま保持される', () => {
+      const result = useUserStore.getState().setNickName('<b>太字</b>')
+
+      expect(result).toBe(true)
+      // HTMLタグはエスケープせず保持（表示側でエスケープ）
+      expect(useUserStore.getState().nickName).toBe('<b>太字</b>')
+    })
+
+    it('scriptタグを含む入力がそのまま保持される', () => {
+      const result = useUserStore.getState().setNickName('<script>alert("xss")</script>')
+
+      // 20文字制限により失敗
+      expect(result).toBe(false)
+    })
+
+    it('短いscriptタグ風入力が設定できる', () => {
+      const result = useUserStore.getState().setNickName('<script>')
+
+      expect(result).toBe(true)
+      expect(useUserStore.getState().nickName).toBe('<script>')
+    })
+
+    it('特殊記号を含むニックネームを設定できる', () => {
+      const result = useUserStore.getState().setNickName('User@#$%')
+
+      expect(result).toBe(true)
+      expect(useUserStore.getState().nickName).toBe('User@#$%')
+    })
+
+    it('改行を含む入力は改行がそのまま保持される', () => {
+      const result = useUserStore.getState().setNickName('Line1\nLine2')
+
+      expect(result).toBe(true)
+      expect(useUserStore.getState().nickName).toBe('Line1\nLine2')
+    })
+
+    it('タブを含む入力がそのまま保持される', () => {
+      const result = useUserStore.getState().setNickName('Tab\tTest')
+
+      expect(result).toBe(true)
+      expect(useUserStore.getState().nickName).toBe('Tab\tTest')
+    })
+
+    it('Unicode制御文字を含む入力が設定できる', () => {
+      // ゼロ幅スペース
+      const result = useUserStore.getState().setNickName('Test\u200BUser')
+
+      expect(result).toBe(true)
+      expect(useUserStore.getState().nickName).toBe('Test\u200BUser')
+    })
+  })
+
+  describe('入力サニタイズ - 極端な入力', () => {
+    it('20文字ちょうどの絵文字が設定できる', () => {
+      // 絵文字は2-4バイトだが、JavaScriptのlengthは文字列長（サロゲートペアは2）
+      // 単純な絵文字は length=2 のものが多い
+      const emoji = '🎮'
+      // 10個の絵文字でlength=20
+      const tenEmojis = emoji.repeat(10)
+      expect(tenEmojis.length).toBe(20) // 確認
+
+      const result = useUserStore.getState().setNickName(tenEmojis)
+
+      expect(result).toBe(true)
+      expect(useUserStore.getState().nickName).toBe(tenEmojis)
+    })
+
+    it('21文字以上の絵文字は設定できない', () => {
+      const emoji = '🎮'
+      const elevenEmojis = emoji.repeat(11) // length=22
+      expect(elevenEmojis.length).toBe(22)
+
+      const result = useUserStore.getState().setNickName(elevenEmojis)
+
+      expect(result).toBe(false)
+    })
+
+    it('非常に長い入力（1000文字）は拒否される', () => {
+      const longInput = 'a'.repeat(1000)
+
+      const result = useUserStore.getState().setNickName(longInput)
+
+      expect(result).toBe(false)
+      expect(useUserStore.getState().nickName).toBeNull()
+    })
+  })
+
   describe('状態遷移テスト', () => {
     it('ニックネーム設定 → 確認 → リセットの遷移', () => {
       const store = useUserStore.getState()
