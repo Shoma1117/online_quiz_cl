@@ -12,6 +12,8 @@ import userEvent from '@testing-library/user-event'
 import { ResultScreenContainer } from './container'
 import { useGameStore, type GameResult } from '@/stores/gameStore'
 import { useRoomStore } from '@/stores/roomStore'
+import { useChatStore } from '@/stores/chatStore'
+import { useErrorStore } from '@/stores/errorStore'
 
 // next/navigation モック
 const mockPush = vi.fn()
@@ -64,6 +66,8 @@ describe('ResultScreenContainer', () => {
     vi.clearAllMocks()
     useGameStore.getState().reset()
     useRoomStore.getState().reset()
+    useChatStore.getState().reset()
+    useErrorStore.getState().reset()
   })
 
   describe('GameStore連携', () => {
@@ -204,6 +208,32 @@ describe('ResultScreenContainer', () => {
       })
 
       expect(mockPush).toHaveBeenCalledWith('/lobby')
+    })
+
+    it('LEFT_ROOM受信時に全てのストアがリセットされる', () => {
+      // ストアにデータを設定
+      useGameStore.getState().setResult(mockResult)
+      useGameStore.getState().setPhase('RESULTS')
+      useRoomStore.getState().setPlayers(mockPlayers)
+      useChatStore.getState().addMessage('テスト', 'チャットメッセージ')
+      useErrorStore.getState().showError('テストエラー')
+
+      render(<ResultScreenContainer />)
+
+      // ハンドラを取得して実行
+      const leftRoomHandler = mockSubscribe.mock.calls.find(
+        (call) => call[0] === 'LEFT_ROOM'
+      )?.[1]
+
+      act(() => {
+        leftRoomHandler?.({ type: 'LEFT_ROOM' })
+      })
+
+      // 全てのストアがリセットされていることを確認
+      expect(useChatStore.getState().messages).toHaveLength(0)
+      expect(useGameStore.getState().phase).toBe('WAITING')
+      expect(useRoomStore.getState().players).toHaveLength(0)
+      expect(useErrorStore.getState().toasts).toHaveLength(0)
     })
   })
 

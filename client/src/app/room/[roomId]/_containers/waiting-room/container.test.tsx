@@ -12,6 +12,9 @@ import userEvent from '@testing-library/user-event'
 import { Server } from 'mock-socket'
 import { WaitingRoomContainer } from './container'
 import { useRoomStore } from '@/stores/roomStore'
+import { useChatStore } from '@/stores/chatStore'
+import { useGameStore } from '@/stores/gameStore'
+import { useErrorStore } from '@/stores/errorStore'
 import { useConnectionStore } from '@/stores/connectionStore'
 import { WebSocketProvider } from '@/components/providers/websocket-provider'
 import type { ReactNode } from 'react'
@@ -50,6 +53,9 @@ describe('WaitingRoomContainer', () => {
   beforeEach(() => {
     // Reset stores
     useRoomStore.getState().reset()
+    useChatStore.getState().reset()
+    useGameStore.getState().reset()
+    useErrorStore.getState().reset()
     useConnectionStore.getState().reset()
     mockPush.mockClear()
 
@@ -220,6 +226,43 @@ describe('WaitingRoomContainer', () => {
 
       await waitFor(() => {
         expect(mockPush).toHaveBeenCalledWith('/lobby')
+      })
+    })
+
+    it('LEFT_ROOM受信時に全てのストアがリセットされる', async () => {
+      mockServer.on('connection', (socket) => {
+        socket.on('message', (data) => {
+          const message = JSON.parse(data as string)
+          if (message.type === 'LEAVE_ROOM') {
+            socket.send(
+              JSON.stringify({
+                type: 'LEFT_ROOM',
+              })
+            )
+          }
+        })
+      })
+
+      // ストアにデータを設定
+      useRoomStore.getState().setPlayers(threePlayers)
+      useRoomStore.getState().setIsHost(true)
+      useChatStore.getState().addMessage('テスト', 'チャットメッセージ')
+      useGameStore.getState().setPhase('QUESTIONING')
+      useErrorStore.getState().showError('テストエラー')
+
+      render(<WaitingRoomContainer />, { wrapper })
+
+      const leaveButton = await screen.findByRole('button', {
+        name: /退出|退室|戻る|ロビー/i,
+      })
+      await userEvent.click(leaveButton)
+
+      await waitFor(() => {
+        // 全てのストアがリセットされていることを確認
+        expect(useChatStore.getState().messages).toHaveLength(0)
+        expect(useGameStore.getState().phase).toBe('WAITING')
+        expect(useRoomStore.getState().players).toHaveLength(0)
+        expect(useErrorStore.getState().toasts).toHaveLength(0)
       })
     })
   })

@@ -16,6 +16,9 @@ import { useRouter } from 'next/navigation'
 import { WaitingRoomPresentation } from './presentational'
 import { useWebSocket } from '@/components/providers/websocket-provider'
 import { useRoomStore } from '@/stores/roomStore'
+import { useChatStore } from '@/stores/chatStore'
+import { useGameStore } from '@/stores/gameStore'
+import { useErrorStore } from '@/stores/errorStore'
 import type { ServerMessage } from '@/types/websocket'
 
 /** 最小プレイヤー数 */
@@ -27,7 +30,10 @@ const MIN_PLAYERS = 3
 export function WaitingRoomContainer() {
   const router = useRouter()
   const { send, connect, subscribe, unsubscribe } = useWebSocket()
-  const { players, isHost } = useRoomStore()
+  const { players, isHost, reset: resetRoom } = useRoomStore()
+  const { reset: resetChat } = useChatStore()
+  const { reset: resetGame } = useGameStore()
+  const { reset: resetError } = useErrorStore()
 
   // ゲーム開始可能かどうか（3人以上）
   const canStart = players.length >= MIN_PLAYERS
@@ -41,6 +47,11 @@ export function WaitingRoomContainer() {
   useEffect(() => {
     const handleLeftRoom = (message: ServerMessage) => {
       if (message.type === 'LEFT_ROOM') {
+        // 全てのストアをリセットしてからロビーに遷移
+        resetChat()
+        resetGame()
+        resetRoom()
+        resetError()
         router.push('/lobby')
       }
     }
@@ -50,7 +61,7 @@ export function WaitingRoomContainer() {
     return () => {
       unsubscribe('LEFT_ROOM', handleLeftRoom)
     }
-  }, [subscribe, unsubscribe, router])
+  }, [subscribe, unsubscribe, router, resetChat, resetGame, resetRoom, resetError])
 
   // ゲーム開始
   const handleStartGame = useCallback(() => {

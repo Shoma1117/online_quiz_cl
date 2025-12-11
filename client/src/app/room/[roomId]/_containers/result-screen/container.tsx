@@ -20,6 +20,8 @@ import { ResultScreenPresentation } from './presentational'
 import { useWebSocket } from '@/components/providers/websocket-provider'
 import { useGameStore } from '@/stores/gameStore'
 import { useRoomStore } from '@/stores/roomStore'
+import { useChatStore } from '@/stores/chatStore'
+import { useErrorStore } from '@/stores/errorStore'
 import { Card, CardContent } from '@/components/ui/card'
 import type { ServerMessage } from '@/types/websocket'
 
@@ -29,8 +31,10 @@ import type { ServerMessage } from '@/types/websocket'
 export function ResultScreenContainer() {
   const router = useRouter()
   const { connect, send, subscribe, unsubscribe } = useWebSocket()
-  const { result, votes } = useGameStore()
-  const { isHost, players } = useRoomStore()
+  const { result, votes, reset: resetGame } = useGameStore()
+  const { isHost, players, reset: resetRoom } = useRoomStore()
+  const { reset: resetChat } = useChatStore()
+  const { reset: resetError } = useErrorStore()
 
   // プレイヤーIDからニックネームへの変換関数
   const getPlayerNickName = useCallback(
@@ -60,6 +64,11 @@ export function ResultScreenContainer() {
   // LEFT_ROOMメッセージハンドラ
   useEffect(() => {
     const handleLeftRoom = (_message: ServerMessage) => {
+      // 全てのストアをリセットしてからロビーに遷移
+      resetChat()
+      resetGame()
+      resetRoom()
+      resetError()
       router.push('/lobby')
     }
 
@@ -67,7 +76,7 @@ export function ResultScreenContainer() {
     return () => {
       unsubscribe('LEFT_ROOM', handleLeftRoom)
     }
-  }, [subscribe, unsubscribe, router])
+  }, [subscribe, unsubscribe, router, resetChat, resetGame, resetRoom, resetError])
 
   // 再戦リクエスト
   const handleRestart = useCallback(() => {

@@ -39,6 +39,8 @@ export interface ErrorActions {
   removeToast: (id: string) => void
   /** 全てのトーストをクリア */
   clearToasts: () => void
+  /** ストアを初期状態にリセット */
+  reset: () => void
   /** エラートーストを表示（便利メソッド） */
   showError: (message: string, duration?: number) => string
   /** エラーコードからトーストを表示 */
@@ -85,6 +87,10 @@ export const useErrorStore = create<ErrorStore>((set, get) => ({
 
   clearToasts: () => {
     set({ toasts: [] })
+  },
+
+  reset: () => {
+    set(initialState)
   },
 
   showError: (message, duration = DEFAULT_DURATION) => {
