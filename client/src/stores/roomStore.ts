@@ -74,3 +74,9 @@ export const useRoomStore = create<RoomStore>((set) => ({
 
   reset: () => set(initialState),
 }))
+
+// E2Eテスト用: ブラウザ環境でストアをwindowに公開
+if (typeof window !== 'undefined') {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ;(window as any).__roomStore = useRoomStore
+}

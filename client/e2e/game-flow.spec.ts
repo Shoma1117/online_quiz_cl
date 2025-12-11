@@ -255,6 +255,18 @@ async function setupAndJoinRoom(page: import('@playwright/test').Page) {
   // 待機室が表示されるまで待機（WebSocket接続とPLAYER_JOINEDの処理を待つ）
   // CardTitleは<div>を使用しているためgetByTextを使用
   await expect(page.getByText('待機室', { exact: true })).toBeVisible({ timeout: 15000 })
+
+  // E2Eテスト用: isHostをtrueに設定（ロビーフローをバイパスしているため）
+  await page.evaluate(() => {
+    // @ts-expect-error __roomStore is exposed for E2E testing
+    if (window.__roomStore) {
+      // @ts-expect-error __roomStore is exposed for E2E testing
+      window.__roomStore.getState().setIsHost(true)
+    }
+  })
+
+  // 状態更新後のReact再レンダリングを待つ
+  await page.waitForTimeout(100)
 }
 
 test.describe('ゲームフロー - ゲーム開始→役職表示', () => {
@@ -293,6 +305,16 @@ test.describe('ゲームフロー - ゲーム開始→役職表示', () => {
 
     // 待機室が表示されるまで待機
     await expect(page.getByText('待機室', { exact: true })).toBeVisible({ timeout: 15000 })
+
+    // E2Eテスト用: isHostをtrueに設定（ロビーフローをバイパスしているため）
+    await page.evaluate(() => {
+      // @ts-expect-error __roomStore is exposed for E2E testing
+      if (window.__roomStore) {
+        // @ts-expect-error __roomStore is exposed for E2E testing
+        window.__roomStore.getState().setIsHost(true)
+      }
+    })
+    await page.waitForTimeout(100)
 
     // ゲーム開始
     await page.getByRole('button', { name: 'ゲーム開始' }).click()
