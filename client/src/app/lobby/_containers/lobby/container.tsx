@@ -28,6 +28,7 @@ export function LobbyContainer() {
   const { send, connect, subscribe, unsubscribe } = useWebSocket()
   const rooms = useRoomStore((state) => state.rooms)
   const setRooms = useRoomStore((state) => state.setRooms)
+  const setIsHost = useRoomStore((state) => state.setIsHost)
 
   const [isLoading, setIsLoading] = useState(true)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
@@ -90,12 +91,13 @@ export function LobbyContainer() {
   const handleRoomClick = useCallback(
     (roomId: string) => {
       setJoiningRoomId(roomId)
+      setIsHost(false) // 参加者はホストではない
       send({
         type: 'JOIN_ROOM',
         roomId,
       })
     },
-    [send]
+    [send, setIsHost]
   )
 
   // ルーム作成ボタンクリック時の処理

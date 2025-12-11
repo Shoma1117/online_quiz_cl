@@ -44,7 +44,7 @@ export function RoomPhaseControllerContainer() {
     setResult,
     reset,
   } = useGameStore()
-  const { setPlayers, setIsHost, reset: resetRoom } = useRoomStore()
+  const { setPlayers, reset: resetRoom } = useRoomStore()
 
   // WebSocket接続を確保
   useEffect(() => {
@@ -62,17 +62,14 @@ export function RoomPhaseControllerContainer() {
         isHost: index === 0, // 最初のプレイヤーをホストとする
       }))
       setPlayers(players)
-      // 自分がホストかどうかを判定（最初のプレイヤーがホスト）
-      const isHost = players[0]?.nickName === playerJoined.nickName ||
-        (playerJoined as PlayerJoinedMessage & { isHost?: boolean }).isHost === true
-      setIsHost(isHost)
+      // isHostはlobby/create-room-modalで設定済みなので、ここでは変更しない
     }
 
     subscribe('PLAYER_JOINED', handlePlayerJoined)
     return () => {
       unsubscribe('PLAYER_JOINED', handlePlayerJoined)
     }
-  }, [subscribe, unsubscribe, setPlayers, setIsHost])
+  }, [subscribe, unsubscribe, setPlayers])
 
   // GAME_STARTEDメッセージハンドラ
   useEffect(() => {
