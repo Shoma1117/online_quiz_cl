@@ -247,21 +247,144 @@ describe('WebSocketClient', () => {
     })
   })
 
-  describe('reconnection', () => {
-    it('should increment reconnectAttempts on connection error', async () => {
-      // Close server to simulate connection failure
-      mockServer.close()
-
+  describe('切断検知', () => {
+    it('サーバー側から切断されたときstatusがdisconnectedになる', async () => {
       client = new WebSocketClient(TEST_URL, handlers)
       client.connect()
 
       await vi.waitFor(() => {
-        const state = useConnectionStore.getState()
-        expect(state.status === 'error' || state.status === 'disconnected').toBe(true)
+        expect(useConnectionStore.getState().status).toBe('connected')
       })
 
-      // Reconnect attempts should be incremented
-      // Note: This depends on the implementation
+      // サーバー側から切断
+      mockServer.close()
+
+      await vi.waitFor(() => {
+        expect(useConnectionStore.getState().status).toBe('disconnected')
+      })
+    })
+
+    it('切断時にisConnectedがfalseになる', async () => {
+      client = new WebSocketClient(TEST_URL, handlers)
+      client.connect()
+
+      await vi.waitFor(() => {
+        expect(client.isConnected).toBe(true)
+      })
+
+      // サーバー側から切断
+      mockServer.close()
+
+      await vi.waitFor(() => {
+        expect(client.isConnected).toBe(false)
+      })
+    })
+  })
+
+  describe('自動再接続', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    it('切断時に自動再接続が試みられる', async () => {
+      client = new WebSocketClient(TEST_URL, handlers)
+      client.connect()
+
+      await vi.waitFor(() => {
+        expect(useConnectionStore.getState().status).toBe('connected')
+      })
+
+      // サーバーを閉じて切断をシミュレート
+      mockServer.close()
+
+      await vi.waitFor(() => {
+        expect(useConnectionStore.getState().status).toBe('disconnected')
+      })
+
+      // 新しいサーバーを起動
+      mockServer = new Server(TEST_URL)
+
+      // 再接続タイマーが発火するまで待機
+      await vi.advanceTimersByTimeAsync(1000)
+
+      // 再接続が試みられstatusがconnectingになる
+      await vi.waitFor(() => {
+        const status = useConnectionStore.getState().status
+        expect(status === 'connecting' || status === 'connected').toBe(true)
+      })
+    })
+
+    it('再接続が成功するとreconnectAttemptsがリセットされる', async () => {
+      client = new WebSocketClient(TEST_URL, handlers)
+      client.connect()
+
+      await vi.waitFor(() => {
+        expect(useConnectionStore.getState().status).toBe('connected')
+      })
+
+      // サーバーを閉じて切断
+      mockServer.close()
+
+      await vi.waitFor(() => {
+        expect(useConnectionStore.getState().status).toBe('disconnected')
+      })
+
+      // 新しいサーバーを起動して再接続成功させる
+      mockServer = new Server(TEST_URL)
+
+      await vi.advanceTimersByTimeAsync(1000)
+
+      await vi.waitFor(() => {
+        expect(useConnectionStore.getState().status).toBe('connected')
+      })
+
+      // 再接続試行回数がリセットされる
+      expect(useConnectionStore.getState().reconnectAttempts).toBe(0)
+    })
+
+    it('最大5回まで自動再接続を試みる', async () => {
+      client = new WebSocketClient(TEST_URL, handlers)
+      client.connect()
+
+      await vi.waitFor(() => {
+        expect(useConnectionStore.getState().status).toBe('connected')
+      })
+
+      // サーバーを閉じて切断（再起動しない=再接続失敗）
+      mockServer.close()
+
+      // 5回の再接続試行をシミュレート
+      for (let i = 0; i < 5; i++) {
+        await vi.advanceTimersByTimeAsync(5000)
+      }
+
+      // 最大試行回数に達したらerror状態
+      await vi.waitFor(() => {
+        const state = useConnectionStore.getState()
+        expect(state.status).toBe('error')
+        expect(state.reconnectAttempts).toBe(5)
+      })
+    })
+
+    it('手動切断時は自動再接続しない', async () => {
+      client = new WebSocketClient(TEST_URL, handlers)
+      client.connect()
+
+      await vi.waitFor(() => {
+        expect(useConnectionStore.getState().status).toBe('connected')
+      })
+
+      // 手動で切断
+      client.disconnect()
+
+      await vi.waitFor(() => {
+        expect(useConnectionStore.getState().status).toBe('disconnected')
+      })
+
+      // 時間を進めても再接続されない
+      await vi.advanceTimersByTimeAsync(5000)
+
+      expect(useConnectionStore.getState().status).toBe('disconnected')
     })
   })
 
