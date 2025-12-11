@@ -244,6 +244,187 @@ describe('ChatPanelPresentation', () => {
     })
   })
 
+  describe('入力サニタイズ - 特殊文字対応', () => {
+    it('絵文字を含むメッセージが正しく表示される', () => {
+      const messagesWithEmoji: PlayerChatMessage[] = [
+        {
+          id: '1',
+          nickName: 'Player',
+          message: '🎮 ゲーム開始！ 🎲',
+          timestamp: Date.now(),
+        },
+      ]
+
+      render(
+        <ChatPanelPresentation {...defaultProps} messages={messagesWithEmoji} />
+      )
+
+      expect(screen.getByText('🎮 ゲーム開始！ 🎲')).toBeInTheDocument()
+    })
+
+    it('絵文字のみのメッセージが表示される', () => {
+      const messagesWithEmoji: PlayerChatMessage[] = [
+        {
+          id: '1',
+          nickName: 'Player',
+          message: '🎉🎊🎁',
+          timestamp: Date.now(),
+        },
+      ]
+
+      render(
+        <ChatPanelPresentation {...defaultProps} messages={messagesWithEmoji} />
+      )
+
+      expect(screen.getByText('🎉🎊🎁')).toBeInTheDocument()
+    })
+
+    it('絵文字を含むメッセージを送信できる', async () => {
+      const onSend = vi.fn()
+      render(<ChatPanelPresentation {...defaultProps} onSend={onSend} />)
+
+      const input = screen.getByRole('textbox')
+      await userEvent.type(input, '🎮 テスト 🎲')
+      await userEvent.click(screen.getByRole('button', { name: /送信/i }))
+
+      expect(onSend).toHaveBeenCalledWith('🎮 テスト 🎲')
+    })
+
+    it('HTMLタグを含むメッセージがテキストとして表示される', () => {
+      const messagesWithHtml: PlayerChatMessage[] = [
+        {
+          id: '1',
+          nickName: 'Player',
+          message: '<b>太字テスト</b>',
+          timestamp: Date.now(),
+        },
+      ]
+
+      render(
+        <ChatPanelPresentation {...defaultProps} messages={messagesWithHtml} />
+      )
+
+      // HTMLタグがエスケープされて表示される（HTMLとして解釈されない）
+      expect(screen.getByText('<b>太字テスト</b>')).toBeInTheDocument()
+    })
+
+    it('scriptタグを含むメッセージがテキストとして表示される', () => {
+      const messagesWithScript: PlayerChatMessage[] = [
+        {
+          id: '1',
+          nickName: 'Player',
+          message: '<script>alert("XSS")</script>',
+          timestamp: Date.now(),
+        },
+      ]
+
+      render(
+        <ChatPanelPresentation {...defaultProps} messages={messagesWithScript} />
+      )
+
+      // スクリプトタグがテキストとして表示される
+      expect(screen.getByText('<script>alert("XSS")</script>')).toBeInTheDocument()
+    })
+
+    it('HTMLタグを含むメッセージを送信できる', async () => {
+      const onSend = vi.fn()
+      render(<ChatPanelPresentation {...defaultProps} onSend={onSend} />)
+
+      const input = screen.getByRole('textbox')
+      await userEvent.type(input, '<b>太字</b>')
+      await userEvent.click(screen.getByRole('button', { name: /送信/i }))
+
+      expect(onSend).toHaveBeenCalledWith('<b>太字</b>')
+    })
+
+    it('特殊記号を含むメッセージが表示される', () => {
+      const messagesWithSpecialChars: PlayerChatMessage[] = [
+        {
+          id: '1',
+          nickName: 'Player',
+          message: '!@#$%^&*()_+-=[]{}|;:\'",.<>?/',
+          timestamp: Date.now(),
+        },
+      ]
+
+      render(
+        <ChatPanelPresentation {...defaultProps} messages={messagesWithSpecialChars} />
+      )
+
+      expect(screen.getByText('!@#$%^&*()_+-=[]{}|;:\'",.<>?/')).toBeInTheDocument()
+    })
+
+    it('絵文字の名前を持つユーザーのメッセージが表示される', () => {
+      const messagesWithEmojiNickname: PlayerChatMessage[] = [
+        {
+          id: '1',
+          nickName: '🎮ゲーマー🎮',
+          message: 'テストメッセージ',
+          timestamp: Date.now(),
+        },
+      ]
+
+      render(
+        <ChatPanelPresentation {...defaultProps} messages={messagesWithEmojiNickname} />
+      )
+
+      expect(screen.getByText('🎮ゲーマー🎮')).toBeInTheDocument()
+      expect(screen.getByText('テストメッセージ')).toBeInTheDocument()
+    })
+  })
+
+  describe('入力サニタイズ - 極端な入力', () => {
+    it('非常に長いメッセージが表示される', () => {
+      const longMessage = 'a'.repeat(1000)
+      const messagesWithLongText: PlayerChatMessage[] = [
+        {
+          id: '1',
+          nickName: 'Player',
+          message: longMessage,
+          timestamp: Date.now(),
+        },
+      ]
+
+      render(
+        <ChatPanelPresentation {...defaultProps} messages={messagesWithLongText} />
+      )
+
+      expect(screen.getByText(longMessage)).toBeInTheDocument()
+    })
+
+    it('非常に長いメッセージを送信できる', async () => {
+      const onSend = vi.fn()
+      render(<ChatPanelPresentation {...defaultProps} onSend={onSend} />)
+
+      const longMessage = 'a'.repeat(500)
+      const input = screen.getByRole('textbox')
+      // pasteイベントでまとめて入力（type は遅いため）
+      await userEvent.click(input)
+      await userEvent.paste(longMessage)
+      await userEvent.click(screen.getByRole('button', { name: /送信/i }))
+
+      expect(onSend).toHaveBeenCalledWith(longMessage)
+    })
+
+    it('改行を含むメッセージが表示される', () => {
+      const messagesWithNewline: PlayerChatMessage[] = [
+        {
+          id: '1',
+          nickName: 'Player',
+          message: 'Line1\nLine2\nLine3',
+          timestamp: Date.now(),
+        },
+      ]
+
+      render(
+        <ChatPanelPresentation {...defaultProps} messages={messagesWithNewline} />
+      )
+
+      // 改行を含むテキストが表示される（正規化されないマッチャーを使用）
+      expect(screen.getByText((content) => content.includes('Line1') && content.includes('Line2') && content.includes('Line3'))).toBeInTheDocument()
+    })
+  })
+
   describe('アクセシビリティ', () => {
     it('メッセージリストにrole="log"が設定されている', () => {
       render(<ChatPanelPresentation {...defaultProps} messages={mockMessages} />)
