@@ -31,6 +31,7 @@ vi.mock('next/navigation', () => ({
     replace: vi.fn(),
     back: vi.fn(),
   }),
+  usePathname: () => '/lobby',
 }))
 
 describe('AppShell', () => {
