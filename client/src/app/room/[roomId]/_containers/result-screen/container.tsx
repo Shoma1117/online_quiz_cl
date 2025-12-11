@@ -31,18 +31,18 @@ import type { ServerMessage } from '@/types/websocket'
 export function ResultScreenContainer() {
   const router = useRouter()
   const { connect, send, subscribe, unsubscribe } = useWebSocket()
-  const { result, votes, reset: resetGame } = useGameStore()
-  const { isHost, players, reset: resetRoom } = useRoomStore()
+  const { result, votes, votablePlayers, reset: resetGame } = useGameStore()
+  const { isHost, reset: resetRoom } = useRoomStore()
   const { reset: resetChat } = useChatStore()
   const { reset: resetError } = useErrorStore()
 
   // プレイヤーIDからニックネームへの変換関数
   const getPlayerNickName = useCallback(
     (playerId: string): string => {
-      const player = players.find((p) => p.playerId === playerId)
+      const player = votablePlayers.find((p) => p.playerId === playerId)
       return player?.nickName ?? playerId
     },
-    [players]
+    [votablePlayers]
   )
 
   // votesのIDをニックネームに変換

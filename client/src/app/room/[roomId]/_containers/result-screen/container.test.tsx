@@ -85,7 +85,7 @@ describe('ResultScreenContainer', () => {
     it('GameStoreのvotesがPresentationalに渡される', () => {
       useGameStore.getState().setResult(mockResult)
       useGameStore.getState().setVotes(mockVotes)
-      useRoomStore.getState().setPlayers(mockPlayers)
+      useGameStore.getState().setVotablePlayers(mockPlayers)
 
       render(<ResultScreenContainer />)
 
@@ -104,7 +104,7 @@ describe('ResultScreenContainer', () => {
     it('投票結果のプレイヤーIDがニックネームに変換されて表示される', () => {
       useGameStore.getState().setResult(mockResult)
       useGameStore.getState().setVotes(mockVotes)
-      useRoomStore.getState().setPlayers(mockPlayers)
+      useGameStore.getState().setVotablePlayers(mockPlayers)
 
       render(<ResultScreenContainer />)
 
@@ -124,7 +124,7 @@ describe('ResultScreenContainer', () => {
     it('プレイヤーリストにないIDはそのまま表示される（フォールバック）', () => {
       useGameStore.getState().setResult(mockResult)
       useGameStore.getState().setVotes({ 'unknown-player': ['player-2'] })
-      useRoomStore.getState().setPlayers(mockPlayers)
+      useGameStore.getState().setVotablePlayers(mockPlayers)
 
       render(<ResultScreenContainer />)
 
