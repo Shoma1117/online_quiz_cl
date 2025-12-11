@@ -4,7 +4,7 @@
  * @see docs/nextjs-basic-principle/part_2_container_presentational_pattern.md
  */
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { RoomPhaseControllerContainer } from './container'
 
@@ -43,9 +43,22 @@ vi.mock('@/stores/roomStore', () => ({
 }))
 
 // ChatStoreモック
+const mockResetChat = vi.fn()
 vi.mock('@/stores/chatStore', () => ({
   useChatStore: vi.fn((selector) => {
-    const state = { messages: [], addMessage: vi.fn() }
+    const state = { messages: [], addMessage: vi.fn(), reset: mockResetChat }
+    if (typeof selector === 'function') {
+      return selector(state)
+    }
+    return state
+  }),
+}))
+
+// ErrorStoreモック
+const mockResetError = vi.fn()
+vi.mock('@/stores/errorStore', () => ({
+  useErrorStore: vi.fn((selector) => {
+    const state = { toasts: [], reset: mockResetError }
     if (typeof selector === 'function') {
       return selector(state)
     }
@@ -114,6 +127,31 @@ describe('RoomPhaseControllerContainer', () => {
 
       // チャットパネル（サイドバー）- 入力フィールドで確認
       expect(screen.getByPlaceholderText('メッセージを入力...')).toBeInTheDocument()
+    })
+  })
+
+  describe('GAME_RESTARTEDハンドラ', () => {
+    it('GAME_RESTARTED受信時にchatStoreとerrorStoreがリセットされる', () => {
+      render(<RoomPhaseControllerContainer />)
+
+      // subscribeが呼ばれているか確認
+      expect(mockSubscribe).toHaveBeenCalledWith(
+        'GAME_RESTARTED',
+        expect.any(Function)
+      )
+
+      // ハンドラを取得して実行
+      const gameRestartedHandler = mockSubscribe.mock.calls.find(
+        (call) => call[0] === 'GAME_RESTARTED'
+      )?.[1]
+
+      act(() => {
+        gameRestartedHandler?.()
+      })
+
+      // chatStore.reset()とerrorStore.reset()が呼ばれていることを確認
+      expect(mockResetChat).toHaveBeenCalled()
+      expect(mockResetError).toHaveBeenCalled()
     })
   })
 })

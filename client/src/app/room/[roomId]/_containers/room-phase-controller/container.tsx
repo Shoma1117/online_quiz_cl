@@ -21,6 +21,8 @@ import { ChatPanelContainer } from '@/components/shared/chat-panel'
 import { useWebSocket } from '@/components/providers/websocket-provider'
 import { useGameStore } from '@/stores/gameStore'
 import { useRoomStore } from '@/stores/roomStore'
+import { useChatStore } from '@/stores/chatStore'
+import { useErrorStore } from '@/stores/errorStore'
 import type {
   ServerMessage,
   PlayerJoinedMessage,
@@ -44,7 +46,9 @@ export function RoomPhaseControllerContainer() {
     setResult,
     reset,
   } = useGameStore()
-  const { setPlayers, reset: resetRoom } = useRoomStore()
+  const { setPlayers } = useRoomStore()
+  const { reset: resetChat } = useChatStore()
+  const { reset: resetError } = useErrorStore()
 
   // WebSocket接続を確保
   useEffect(() => {
@@ -140,7 +144,9 @@ export function RoomPhaseControllerContainer() {
   // GAME_RESTARTEDメッセージハンドラ
   useEffect(() => {
     const handleGameRestarted = () => {
-      reset()
+      reset() // gameStore.reset()
+      resetChat() // chatStore.reset() - チャットメッセージをクリア
+      resetError() // errorStore.reset() - トーストをクリア
       // roomStoreのisHostは維持する（再戦でも同じホスト）
     }
 
@@ -148,7 +154,7 @@ export function RoomPhaseControllerContainer() {
     return () => {
       unsubscribe('GAME_RESTARTED', handleGameRestarted)
     }
-  }, [subscribe, unsubscribe, reset, resetRoom])
+  }, [subscribe, unsubscribe, reset, resetChat, resetError])
 
   // フェーズに応じたコンポーネントを表示
   const renderPhaseComponent = () => {
