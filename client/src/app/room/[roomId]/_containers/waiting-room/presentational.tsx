@@ -10,12 +10,14 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Loader2 } from 'lucide-react'
 import type { Player } from '@/types/websocket'
 
 export interface WaitingRoomPresentationProps {
   players: Player[]
   isHost: boolean
   canStart: boolean
+  isLoading: boolean
   onStartGame: () => void
   onLeave: () => void
 }
@@ -27,9 +29,22 @@ export function WaitingRoomPresentation({
   players,
   isHost,
   canStart,
+  isLoading,
   onStartGame,
   onLeave,
 }: WaitingRoomPresentationProps) {
+  // ローディング表示
+  if (isLoading) {
+    return (
+      <Card className="w-full max-w-md mx-auto">
+        <CardContent className="flex items-center justify-center py-8">
+          <Loader2 className="h-8 w-8 animate-spin mr-2" />
+          <span>参加者を読み込み中...</span>
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <Card className="w-full max-w-md mx-auto">
       <CardHeader>

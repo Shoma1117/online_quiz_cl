@@ -46,7 +46,7 @@ export function RoomPhaseControllerContainer() {
     setResult,
     reset,
   } = useGameStore()
-  const { setPlayers } = useRoomStore()
+  const { setPlayers, setIsPlayersLoaded } = useRoomStore()
   const { reset: resetChat } = useChatStore()
   const { reset: resetError } = useErrorStore()
 
@@ -66,6 +66,7 @@ export function RoomPhaseControllerContainer() {
         isHost: index === 0, // 最初のプレイヤーをホストとする
       }))
       setPlayers(players)
+      setIsPlayersLoaded(true) // プレイヤー情報の読み込み完了
       // isHostはlobby/create-room-modalで設定済みなので、ここでは変更しない
     }
 
@@ -73,7 +74,7 @@ export function RoomPhaseControllerContainer() {
     return () => {
       unsubscribe('PLAYER_JOINED', handlePlayerJoined)
     }
-  }, [subscribe, unsubscribe, setPlayers])
+  }, [subscribe, unsubscribe, setPlayers, setIsPlayersLoaded])
 
   // GAME_STARTEDメッセージハンドラ
   useEffect(() => {

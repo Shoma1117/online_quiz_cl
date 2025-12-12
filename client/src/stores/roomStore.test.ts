@@ -74,6 +74,12 @@ describe('RoomStore', () => {
 
       expect(state.isHost).toBe(false)
     })
+
+    it('初期状態で isPlayersLoaded は false である', () => {
+      const state = useRoomStore.getState()
+
+      expect(state.isPlayersLoaded).toBe(false)
+    })
   })
 
   describe('setRooms() アクション', () => {
@@ -222,6 +228,21 @@ describe('RoomStore', () => {
     })
   })
 
+  describe('setIsPlayersLoaded() アクション', () => {
+    it('プレイヤー読み込み完了状態を true に設定できる', () => {
+      useRoomStore.getState().setIsPlayersLoaded(true)
+
+      expect(useRoomStore.getState().isPlayersLoaded).toBe(true)
+    })
+
+    it('プレイヤー読み込み完了状態を false に設定できる', () => {
+      useRoomStore.getState().setIsPlayersLoaded(true)
+      useRoomStore.getState().setIsPlayersLoaded(false)
+
+      expect(useRoomStore.getState().isPlayersLoaded).toBe(false)
+    })
+  })
+
   describe('reset() アクション', () => {
     it('全ての状態が初期化される', () => {
       // 状態を変更する
@@ -229,6 +250,7 @@ describe('RoomStore', () => {
       useRoomStore.getState().setCurrentRoom(mockRoom)
       useRoomStore.getState().setPlayers([mockPlayer1])
       useRoomStore.getState().setIsHost(true)
+      useRoomStore.getState().setIsPlayersLoaded(true)
 
       // リセット
       useRoomStore.getState().reset()
@@ -238,6 +260,7 @@ describe('RoomStore', () => {
       expect(state.currentRoom).toBeNull()
       expect(state.players).toEqual([])
       expect(state.isHost).toBe(false)
+      expect(state.isPlayersLoaded).toBe(false)
     })
   })
 

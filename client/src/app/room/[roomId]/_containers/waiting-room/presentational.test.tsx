@@ -26,6 +26,7 @@ describe('WaitingRoomPresentation', () => {
     players: mockPlayers,
     isHost: true,
     canStart: true,
+    isLoading: false,
     onStartGame: vi.fn(),
     onLeave: vi.fn(),
   }
@@ -187,6 +188,27 @@ describe('WaitingRoomPresentation', () => {
       expect(
         screen.getByText(/3人以上|プレイヤーが不足/)
       ).toBeInTheDocument()
+    })
+  })
+
+  describe('ローディング表示', () => {
+    it('isLoading=trueの場合、ローディング表示がされる', () => {
+      render(<WaitingRoomPresentation {...defaultProps} isLoading={true} />)
+
+      expect(screen.getByText(/読み込み中/)).toBeInTheDocument()
+    })
+
+    it('isLoading=trueの場合、プレイヤー一覧は表示されない', () => {
+      render(<WaitingRoomPresentation {...defaultProps} isLoading={true} />)
+
+      expect(screen.queryByText('ホスト太郎')).not.toBeInTheDocument()
+    })
+
+    it('isLoading=falseの場合、待機室が表示される', () => {
+      render(<WaitingRoomPresentation {...defaultProps} isLoading={false} />)
+
+      expect(screen.getByText('待機室')).toBeInTheDocument()
+      expect(screen.queryByText(/読み込み中/)).not.toBeInTheDocument()
     })
   })
 })
