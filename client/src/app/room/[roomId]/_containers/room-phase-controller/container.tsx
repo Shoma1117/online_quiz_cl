@@ -26,6 +26,7 @@ import { useErrorStore } from '@/stores/errorStore'
 import type {
   ServerMessage,
   PlayerJoinedMessage,
+  PlayerLeftMessage,
   RoleAssignedMessage,
   VotingStartedMessage,
   GameEndedMessage,
@@ -46,7 +47,7 @@ export function RoomPhaseControllerContainer() {
     setResult,
     reset,
   } = useGameStore()
-  const { setPlayers, setIsPlayersLoaded } = useRoomStore()
+  const { setPlayers, setIsPlayersLoaded, removePlayer } = useRoomStore()
   const { reset: resetChat } = useChatStore()
   const { reset: resetError } = useErrorStore()
 
@@ -75,6 +76,27 @@ export function RoomPhaseControllerContainer() {
       unsubscribe('PLAYER_JOINED', handlePlayerJoined)
     }
   }, [subscribe, unsubscribe, setPlayers, setIsPlayersLoaded])
+
+  // PLAYER_LEFTメッセージハンドラ
+  useEffect(() => {
+    const handlePlayerLeft = (message: ServerMessage) => {
+      const playerLeft = message as PlayerLeftMessage
+      // playerNameから該当プレイヤーを探してremove
+      // getState()で最新のplayersを取得（依存配列に入れない）
+      const currentPlayers = useRoomStore.getState().players
+      const targetPlayer = currentPlayers.find(
+        (p) => p.nickName === playerLeft.playerName
+      )
+      if (targetPlayer) {
+        removePlayer(targetPlayer.playerId)
+      }
+    }
+
+    subscribe('PLAYER_LEFT', handlePlayerLeft)
+    return () => {
+      unsubscribe('PLAYER_LEFT', handlePlayerLeft)
+    }
+  }, [subscribe, unsubscribe, removePlayer])
 
   // GAME_STARTEDメッセージハンドラ
   useEffect(() => {

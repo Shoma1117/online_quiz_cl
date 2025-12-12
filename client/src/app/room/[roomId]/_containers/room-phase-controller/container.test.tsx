@@ -23,29 +23,42 @@ vi.mock('@/components/providers/websocket-provider', () => ({
   }),
 }))
 
-// RoomStoreモック
-const mockSetPlayers = vi.fn()
-const mockSetIsPlayersLoaded = vi.fn()
-const mockRoomStore = {
-  players: [
-    { playerId: '1', nickName: 'Player1', isHost: true },
-    { playerId: '2', nickName: 'Player2' },
-  ],
-  isHost: true,
-  isPlayersLoaded: true,
-  currentRoom: { roomId: 'room1', roomName: 'Test Room', category: 'general', hostName: 'Player1', playerCount: 4 },
-  setPlayers: mockSetPlayers,
-  setIsPlayersLoaded: mockSetIsPlayersLoaded,
-}
+// RoomStoreモック - vi.hoisted()でホイスティング対応
+const {
+  mockSetPlayers,
+  mockSetIsPlayersLoaded,
+  mockRemovePlayer,
+  mockRoomStore,
+} = vi.hoisted(() => {
+  const mockSetPlayers = vi.fn()
+  const mockSetIsPlayersLoaded = vi.fn()
+  const mockRemovePlayer = vi.fn()
+  const mockRoomStore = {
+    players: [
+      { playerId: '1', nickName: 'Player1', isHost: true },
+      { playerId: '2', nickName: 'Player2' },
+    ],
+    isHost: true,
+    isPlayersLoaded: true,
+    currentRoom: { roomId: 'room1', roomName: 'Test Room', category: 'general', hostName: 'Player1', playerCount: 4 },
+    setPlayers: mockSetPlayers,
+    setIsPlayersLoaded: mockSetIsPlayersLoaded,
+    removePlayer: mockRemovePlayer,
+  }
+  return { mockSetPlayers, mockSetIsPlayersLoaded, mockRemovePlayer, mockRoomStore }
+})
 
-vi.mock('@/stores/roomStore', () => ({
-  useRoomStore: vi.fn((selector) => {
+vi.mock('@/stores/roomStore', () => {
+  const useRoomStoreMock = vi.fn((selector) => {
     if (typeof selector === 'function') {
       return selector(mockRoomStore)
     }
     return mockRoomStore
-  }),
-}))
+  })
+  // getState()をサポート
+  useRoomStoreMock.getState = () => mockRoomStore
+  return { useRoomStore: useRoomStoreMock }
+})
 
 // ChatStoreモック
 const mockResetChat = vi.fn()
@@ -187,6 +200,51 @@ describe('RoomPhaseControllerContainer', () => {
       // setPlayers と setIsPlayersLoaded が呼ばれていることを確認
       expect(mockSetPlayers).toHaveBeenCalled()
       expect(mockSetIsPlayersLoaded).toHaveBeenCalledWith(true)
+    })
+  })
+
+  describe('PLAYER_LEFTハンドラ', () => {
+    it('PLAYER_LEFT受信時に該当プレイヤーがremoveされる', () => {
+      render(<RoomPhaseControllerContainer />)
+
+      // subscribeが呼ばれているか確認
+      expect(mockSubscribe).toHaveBeenCalledWith(
+        'PLAYER_LEFT',
+        expect.any(Function)
+      )
+
+      // ハンドラを取得して実行
+      const playerLeftHandler = mockSubscribe.mock.calls.find(
+        (call) => call[0] === 'PLAYER_LEFT'
+      )?.[1]
+
+      act(() => {
+        playerLeftHandler?.({
+          type: 'PLAYER_LEFT',
+          playerName: 'Player2', // mockRoomStoreのplayersにあるnickName
+        })
+      })
+
+      // removePlayerがplayerIdで呼ばれることを確認
+      expect(mockRemovePlayer).toHaveBeenCalledWith('2')
+    })
+
+    it('存在しないplayerNameの場合はremovePlayerが呼ばれない', () => {
+      render(<RoomPhaseControllerContainer />)
+
+      const playerLeftHandler = mockSubscribe.mock.calls.find(
+        (call) => call[0] === 'PLAYER_LEFT'
+      )?.[1]
+
+      act(() => {
+        playerLeftHandler?.({
+          type: 'PLAYER_LEFT',
+          playerName: 'UnknownPlayer',
+        })
+      })
+
+      // removePlayerは呼ばれない
+      expect(mockRemovePlayer).not.toHaveBeenCalled()
     })
   })
 })
