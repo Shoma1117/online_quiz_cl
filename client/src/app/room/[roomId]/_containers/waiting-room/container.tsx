@@ -30,13 +30,16 @@ const MIN_PLAYERS = 3
 export function WaitingRoomContainer() {
   const router = useRouter()
   const { send, connect, subscribe, unsubscribe } = useWebSocket()
-  const { players, isHost, reset: resetRoom } = useRoomStore()
+  const { players, isHost, isPlayersLoaded, reset: resetRoom } = useRoomStore()
   const { reset: resetChat } = useChatStore()
   const { reset: resetGame } = useGameStore()
   const { reset: resetError } = useErrorStore()
 
   // ゲーム開始可能かどうか（3人以上）
   const canStart = players.length >= MIN_PLAYERS
+
+  // ローディング状態（プレイヤー情報がまだ読み込まれていない場合）
+  const isLoading = !isPlayersLoaded
 
   // WebSocket接続を確保
   useEffect(() => {
@@ -78,6 +81,7 @@ export function WaitingRoomContainer() {
       players={players}
       isHost={isHost}
       canStart={canStart}
+      isLoading={isLoading}
       onStartGame={handleStartGame}
       onLeave={handleLeave}
     />

@@ -69,11 +69,39 @@ describe('WaitingRoomContainer', () => {
     vi.useRealTimers()
   })
 
+  describe('ローディング状態', () => {
+    it('isPlayersLoaded=falseの場合、ローディング表示がされる', async () => {
+      // isPlayersLoaded=falseのまま
+      useRoomStore.getState().setIsPlayersLoaded(false)
+      useRoomStore.getState().setIsHost(true)
+
+      render(<WaitingRoomContainer />, { wrapper })
+
+      await waitFor(() => {
+        expect(screen.getByText(/読み込み中/)).toBeInTheDocument()
+      })
+    })
+
+    it('isPlayersLoaded=trueの場合、待機室が表示される', async () => {
+      useRoomStore.getState().setPlayers(threePlayers)
+      useRoomStore.getState().setIsHost(true)
+      useRoomStore.getState().setIsPlayersLoaded(true)
+
+      render(<WaitingRoomContainer />, { wrapper })
+
+      await waitFor(() => {
+        expect(screen.getByText('待機室')).toBeInTheDocument()
+        expect(screen.queryByText(/読み込み中/)).not.toBeInTheDocument()
+      })
+    })
+  })
+
   describe('RoomStore連携', () => {
     it('RoomStoreのplayersが表示される', async () => {
       // Storeにプレイヤーを設定
       useRoomStore.getState().setPlayers(threePlayers)
       useRoomStore.getState().setIsHost(true)
+      useRoomStore.getState().setIsPlayersLoaded(true)
 
       render(<WaitingRoomContainer />, { wrapper })
 
@@ -87,6 +115,7 @@ describe('WaitingRoomContainer', () => {
     it('isHost=trueの場合、ゲーム開始ボタンが表示される', async () => {
       useRoomStore.getState().setPlayers(threePlayers)
       useRoomStore.getState().setIsHost(true)
+      useRoomStore.getState().setIsPlayersLoaded(true)
 
       render(<WaitingRoomContainer />, { wrapper })
 
@@ -100,6 +129,7 @@ describe('WaitingRoomContainer', () => {
     it('isHost=falseの場合、ゲーム開始ボタンが非表示になる', async () => {
       useRoomStore.getState().setPlayers(threePlayers)
       useRoomStore.getState().setIsHost(false)
+      useRoomStore.getState().setIsPlayersLoaded(true)
 
       render(<WaitingRoomContainer />, { wrapper })
 
@@ -117,6 +147,7 @@ describe('WaitingRoomContainer', () => {
     it('3人以上でcanStart=trueとなり、ボタンが有効になる', async () => {
       useRoomStore.getState().setPlayers(threePlayers)
       useRoomStore.getState().setIsHost(true)
+      useRoomStore.getState().setIsPlayersLoaded(true)
 
       render(<WaitingRoomContainer />, { wrapper })
 
@@ -130,6 +161,7 @@ describe('WaitingRoomContainer', () => {
     it('2人以下でcanStart=falseとなり、ボタンが非活性になる', async () => {
       useRoomStore.getState().setPlayers(twoPlayers)
       useRoomStore.getState().setIsHost(true)
+      useRoomStore.getState().setIsPlayersLoaded(true)
 
       render(<WaitingRoomContainer />, { wrapper })
 
@@ -153,6 +185,7 @@ describe('WaitingRoomContainer', () => {
 
       useRoomStore.getState().setPlayers(threePlayers)
       useRoomStore.getState().setIsHost(true)
+      useRoomStore.getState().setIsPlayersLoaded(true)
 
       render(<WaitingRoomContainer />, { wrapper })
 
@@ -183,6 +216,7 @@ describe('WaitingRoomContainer', () => {
 
       useRoomStore.getState().setPlayers(threePlayers)
       useRoomStore.getState().setIsHost(true)
+      useRoomStore.getState().setIsPlayersLoaded(true)
 
       render(<WaitingRoomContainer />, { wrapper })
 
@@ -216,6 +250,7 @@ describe('WaitingRoomContainer', () => {
 
       useRoomStore.getState().setPlayers(threePlayers)
       useRoomStore.getState().setIsHost(true)
+      useRoomStore.getState().setIsPlayersLoaded(true)
 
       render(<WaitingRoomContainer />, { wrapper })
 
@@ -246,6 +281,7 @@ describe('WaitingRoomContainer', () => {
       // ストアにデータを設定
       useRoomStore.getState().setPlayers(threePlayers)
       useRoomStore.getState().setIsHost(true)
+      useRoomStore.getState().setIsPlayersLoaded(true)
       useChatStore.getState().addMessage('テスト', 'チャットメッセージ')
       useGameStore.getState().setPhase('QUESTIONING')
       useErrorStore.getState().showError('テストエラー')

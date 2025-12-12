@@ -11,6 +11,7 @@ export interface RoomState {
   currentRoom: Room | null
   players: Player[]
   isHost: boolean
+  isPlayersLoaded: boolean
 }
 
 export interface RoomActions {
@@ -20,6 +21,7 @@ export interface RoomActions {
   addPlayer: (player: Player) => void
   removePlayer: (playerId: string) => void
   setIsHost: (isHost: boolean) => void
+  setIsPlayersLoaded: (isPlayersLoaded: boolean) => void
   reset: () => void
 }
 
@@ -30,6 +32,7 @@ const initialState: RoomState = {
   currentRoom: null,
   players: [],
   isHost: false,
+  isPlayersLoaded: false,
 }
 
 export const useRoomStore = create<RoomStore>((set) => ({
@@ -70,6 +73,11 @@ export const useRoomStore = create<RoomStore>((set) => ({
   setIsHost: (isHost: boolean) =>
     set({
       isHost,
+    }),
+
+  setIsPlayersLoaded: (isPlayersLoaded: boolean) =>
+    set({
+      isPlayersLoaded,
     }),
 
   reset: () => set(initialState),

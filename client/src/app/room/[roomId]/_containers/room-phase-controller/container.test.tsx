@@ -24,13 +24,18 @@ vi.mock('@/components/providers/websocket-provider', () => ({
 }))
 
 // RoomStoreモック
+const mockSetPlayers = vi.fn()
+const mockSetIsPlayersLoaded = vi.fn()
 const mockRoomStore = {
   players: [
     { playerId: '1', nickName: 'Player1', isHost: true },
     { playerId: '2', nickName: 'Player2' },
   ],
   isHost: true,
+  isPlayersLoaded: true,
   currentRoom: { roomId: 'room1', roomName: 'Test Room', category: 'general', hostName: 'Player1', playerCount: 4 },
+  setPlayers: mockSetPlayers,
+  setIsPlayersLoaded: mockSetIsPlayersLoaded,
 }
 
 vi.mock('@/stores/roomStore', () => ({
@@ -152,6 +157,36 @@ describe('RoomPhaseControllerContainer', () => {
       // chatStore.reset()とerrorStore.reset()が呼ばれていることを確認
       expect(mockResetChat).toHaveBeenCalled()
       expect(mockResetError).toHaveBeenCalled()
+    })
+  })
+
+  describe('PLAYER_JOINEDハンドラ', () => {
+    it('PLAYER_JOINED受信時にsetIsPlayersLoaded(true)が呼ばれる', () => {
+      render(<RoomPhaseControllerContainer />)
+
+      // subscribeが呼ばれているか確認
+      expect(mockSubscribe).toHaveBeenCalledWith(
+        'PLAYER_JOINED',
+        expect.any(Function)
+      )
+
+      // ハンドラを取得して実行
+      const playerJoinedHandler = mockSubscribe.mock.calls.find(
+        (call) => call[0] === 'PLAYER_JOINED'
+      )?.[1]
+
+      act(() => {
+        playerJoinedHandler?.({
+          type: 'PLAYER_JOINED',
+          nickName: 'NewPlayer',
+          playerList: ['Player1', 'Player2', 'NewPlayer'],
+          currentCount: 3,
+        })
+      })
+
+      // setPlayers と setIsPlayersLoaded が呼ばれていることを確認
+      expect(mockSetPlayers).toHaveBeenCalled()
+      expect(mockSetIsPlayersLoaded).toHaveBeenCalledWith(true)
     })
   })
 })
