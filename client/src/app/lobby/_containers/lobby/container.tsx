@@ -18,7 +18,7 @@ import { LobbyPresentation } from './presentational'
 import { CreateRoomModalContainer } from '../create-room-modal'
 import { useRoomStore } from '@/stores/roomStore'
 import { useWebSocket } from '@/components/providers/websocket-provider'
-import type { ServerMessage, RoomListMessage, RoomCreatedMessage } from '@/types/websocket'
+import type { ServerMessage, RoomListMessage, RoomCreatedMessage, PlayerJoinedMessage } from '@/types/websocket'
 
 /**
  * ロビー画面のContainer Component
@@ -29,6 +29,8 @@ export function LobbyContainer() {
   const rooms = useRoomStore((state) => state.rooms)
   const setRooms = useRoomStore((state) => state.setRooms)
   const setIsHost = useRoomStore((state) => state.setIsHost)
+  const setPlayers = useRoomStore((state) => state.setPlayers)
+  const setIsPlayersLoaded = useRoomStore((state) => state.setIsPlayersLoaded)
 
   const [isLoading, setIsLoading] = useState(true)
   const [isReloading, setIsReloading] = useState(false)
@@ -62,8 +64,17 @@ export function LobbyContainer() {
 
   // PLAYER_JOINED受信時の処理（ルーム参加後の遷移）
   useEffect(() => {
-    const handlePlayerJoined = () => {
+    const handlePlayerJoined = (message: ServerMessage) => {
       if (joiningRoomId) {
+        const playerJoined = message as PlayerJoinedMessage
+        // playerListからPlayerオブジェクトを作成してStoreに設定
+        const players = playerJoined.playerList.map((nickName, index) => ({
+          playerId: `player-${index}`,
+          nickName,
+          isHost: index === 0,
+        }))
+        setPlayers(players)
+        setIsPlayersLoaded(true)
         router.push(`/room/${joiningRoomId}`)
       }
     }
@@ -73,7 +84,7 @@ export function LobbyContainer() {
     return () => {
       unsubscribe('PLAYER_JOINED', handlePlayerJoined)
     }
-  }, [subscribe, unsubscribe, joiningRoomId, router])
+  }, [subscribe, unsubscribe, joiningRoomId, router, setPlayers, setIsPlayersLoaded])
 
   // ROOM_CREATED受信時の処理（ルーム作成後の遷移）
   useEffect(() => {
