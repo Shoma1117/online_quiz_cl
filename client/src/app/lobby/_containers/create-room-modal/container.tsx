@@ -11,7 +11,7 @@
  * @see docs/nextjs-basic-principle/part_2_container_presentational_pattern.md
  */
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   CreateRoomModalPresentation,
@@ -19,7 +19,7 @@ import {
 } from './presentational'
 import { useWebSocket } from '@/components/providers/websocket-provider'
 import { useRoomStore } from '@/stores/roomStore'
-import type { ServerMessage, RoomCreatedMessage } from '@/types/websocket'
+import type { ServerMessage, RoomCreatedMessage, PlayerJoinedMessage } from '@/types/websocket'
 
 export interface CreateRoomModalContainerProps {
   isOpen: boolean
@@ -36,31 +36,53 @@ export function CreateRoomModalContainer({
   const router = useRouter()
   const { send, connect, subscribe, unsubscribe } = useWebSocket()
   const setIsHost = useRoomStore((state) => state.setIsHost)
+  const setPlayers = useRoomStore((state) => state.setPlayers)
+  const setIsPlayersLoaded = useRoomStore((state) => state.setIsPlayersLoaded)
 
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // refを使用してcreatedRoomIdを追跡（ROOM_CREATEDとPLAYER_JOINEDが連続で来る場合に対応）
+  const createdRoomIdRef = useRef<string | null>(null)
 
   // WebSocket接続を確保
   useEffect(() => {
     connect()
   }, [connect])
 
-  // ROOM_CREATED受信時の処理
+  // ROOM_CREATED・PLAYER_JOINED受信時の処理
   useEffect(() => {
     const handleRoomCreated = (message: ServerMessage) => {
       const msg = message as RoomCreatedMessage
-      setIsLoading(false)
       setIsHost(true) // ルーム作成者はホスト
-      onClose()
-      router.push(`/room/${msg.roomId}`)
+      createdRoomIdRef.current = msg.roomId // refに保存（同期的に更新）
+    }
+
+    const handlePlayerJoined = (message: ServerMessage) => {
+      const roomId = createdRoomIdRef.current
+      if (roomId) {
+        const playerJoined = message as PlayerJoinedMessage
+        // playerListからPlayerオブジェクトを作成してStoreに設定
+        const players = playerJoined.playerList.map((nickName, index) => ({
+          playerId: `player-${index}`,
+          nickName,
+          isHost: index === 0,
+        }))
+        setPlayers(players)
+        setIsPlayersLoaded(true)
+        setIsLoading(false)
+        onClose()
+        router.push(`/room/${roomId}`)
+      }
     }
 
     subscribe('ROOM_CREATED', handleRoomCreated)
+    subscribe('PLAYER_JOINED', handlePlayerJoined)
 
     return () => {
       unsubscribe('ROOM_CREATED', handleRoomCreated)
+      unsubscribe('PLAYER_JOINED', handlePlayerJoined)
     }
-  }, [subscribe, unsubscribe, onClose, router, setIsHost])
+  }, [subscribe, unsubscribe, setIsHost, router, setPlayers, setIsPlayersLoaded, onClose])
 
   // フォーム送信処理
   const handleSubmit = useCallback(
