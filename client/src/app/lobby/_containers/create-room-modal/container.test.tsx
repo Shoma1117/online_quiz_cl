@@ -12,6 +12,7 @@ import userEvent from '@testing-library/user-event'
 import { Server } from 'mock-socket'
 import { CreateRoomModalContainer } from './container'
 import { useRoomStore } from '@/stores/roomStore'
+import { useUserStore } from '@/stores/userStore'
 import { useConnectionStore } from '@/stores/connectionStore'
 import { WebSocketProvider } from '@/components/providers/websocket-provider'
 import type { ReactNode } from 'react'
@@ -43,9 +44,13 @@ describe('CreateRoomModalContainer', () => {
   beforeEach(() => {
     // Reset stores
     useRoomStore.getState().reset()
+    useUserStore.getState().reset()
     useConnectionStore.getState().reset()
     mockPush.mockClear()
     defaultProps.onClose.mockClear()
+
+    // ニックネームを設定（ルーム作成時に必要）
+    useUserStore.getState().setNickName('テストユーザー')
 
     // Setup mock server
     mockServer = new Server(TEST_URL)
@@ -110,25 +115,15 @@ describe('CreateRoomModalContainer', () => {
       })
     })
 
-    it('PLAYER_JOINED受信後にモーダルが閉じる', async () => {
+    it('ROOM_CREATED受信後にモーダルが閉じる', async () => {
       mockServer.on('connection', (socket) => {
         socket.on('message', (data) => {
           const message = JSON.parse(data as string)
           if (message.type === 'CREATE_ROOM') {
-            // ROOM_CREATED送信後にPLAYER_JOINEDを送信
             socket.send(
               JSON.stringify({
                 type: 'ROOM_CREATED',
                 roomId: 'new-room-123',
-              })
-            )
-            // サーバーからのPLAYER_JOINED
-            socket.send(
-              JSON.stringify({
-                type: 'PLAYER_JOINED',
-                nickName: 'ホスト',
-                playerList: ['ホスト'],
-                currentCount: 1,
               })
             )
           }
@@ -150,25 +145,15 @@ describe('CreateRoomModalContainer', () => {
       })
     })
 
-    it('PLAYER_JOINED受信後にルームページへ遷移する', async () => {
+    it('ROOM_CREATED受信後にルームページへ遷移する', async () => {
       mockServer.on('connection', (socket) => {
         socket.on('message', (data) => {
           const message = JSON.parse(data as string)
           if (message.type === 'CREATE_ROOM') {
-            // ROOM_CREATED送信後にPLAYER_JOINEDを送信
             socket.send(
               JSON.stringify({
                 type: 'ROOM_CREATED',
                 roomId: 'new-room-123',
-              })
-            )
-            // サーバーからのPLAYER_JOINED
-            socket.send(
-              JSON.stringify({
-                type: 'PLAYER_JOINED',
-                nickName: 'ホスト',
-                playerList: ['ホスト'],
-                currentCount: 1,
               })
             )
           }
@@ -190,7 +175,7 @@ describe('CreateRoomModalContainer', () => {
       })
     })
 
-    it('PLAYER_JOINED受信時にプレイヤー情報がStoreに設定される', async () => {
+    it('ROOM_CREATED受信時にプレイヤー情報がStoreに設定される', async () => {
       mockServer.on('connection', (socket) => {
         socket.on('message', (data) => {
           const message = JSON.parse(data as string)
@@ -199,14 +184,6 @@ describe('CreateRoomModalContainer', () => {
               JSON.stringify({
                 type: 'ROOM_CREATED',
                 roomId: 'new-room-123',
-              })
-            )
-            socket.send(
-              JSON.stringify({
-                type: 'PLAYER_JOINED',
-                nickName: 'ホスト太郎',
-                playerList: ['ホスト太郎'],
-                currentCount: 1,
               })
             )
           }
@@ -226,7 +203,8 @@ describe('CreateRoomModalContainer', () => {
       await waitFor(() => {
         const state = useRoomStore.getState()
         expect(state.players).toHaveLength(1)
-        expect(state.players[0].nickName).toBe('ホスト太郎')
+        expect(state.players[0].nickName).toBe('テストユーザー')
+        expect(state.players[0].isHost).toBe(true)
         expect(state.isPlayersLoaded).toBe(true)
       })
     })
