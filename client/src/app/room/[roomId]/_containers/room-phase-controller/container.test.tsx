@@ -60,6 +60,31 @@ vi.mock('@/stores/roomStore', () => {
   return { useRoomStore: useRoomStoreMock }
 })
 
+// GameStoreモック
+const mockSetPendingVotingStart = vi.fn()
+const mockSetVotablePlayers = vi.fn()
+const mockSetPhase = vi.fn()
+const mockGameReset = vi.fn()
+vi.mock('@/stores/gameStore', () => ({
+  useGameStore: vi.fn((selector) => {
+    const state = {
+      phase: 'WAITING',
+      setPhase: mockSetPhase,
+      setRole: vi.fn(),
+      setTopic: vi.fn(),
+      setVotablePlayers: mockSetVotablePlayers,
+      setVotes: vi.fn(),
+      setResult: vi.fn(),
+      setPendingVotingStart: mockSetPendingVotingStart,
+      reset: mockGameReset,
+    }
+    if (typeof selector === 'function') {
+      return selector(state)
+    }
+    return state
+  }),
+}))
+
 // ChatStoreモック
 const mockResetChat = vi.fn()
 vi.mock('@/stores/chatStore', () => ({
@@ -245,6 +270,65 @@ describe('RoomPhaseControllerContainer', () => {
 
       // removePlayerは呼ばれない
       expect(mockRemovePlayer).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('VOTING_STARTEDハンドラ', () => {
+    it('VOTING_STARTED受信時にsetPendingVotingStartが呼ばれ、setPhaseは呼ばれない', () => {
+      render(<RoomPhaseControllerContainer />)
+
+      // subscribeが呼ばれているか確認
+      expect(mockSubscribe).toHaveBeenCalledWith(
+        'VOTING_STARTED',
+        expect.any(Function)
+      )
+
+      // ハンドラを取得して実行
+      const votingStartedHandler = mockSubscribe.mock.calls.find(
+        (call) => call[0] === 'VOTING_STARTED'
+      )?.[1]
+
+      const mockVotingStartedMessage = {
+        type: 'VOTING_STARTED',
+        timeLimit: 60,
+        votablePlayers: [
+          { playerId: 'p1', nickName: 'Player1', isHost: true },
+          { playerId: 'p2', nickName: 'Player2', isHost: false },
+        ],
+      }
+
+      act(() => {
+        votingStartedHandler?.(mockVotingStartedMessage)
+      })
+
+      // setPendingVotingStartが呼ばれることを確認
+      expect(mockSetPendingVotingStart).toHaveBeenCalledWith(mockVotingStartedMessage)
+      // setPhaseは呼ばれないことを確認（フェーズ変更は保留される）
+      expect(mockSetPhase).not.toHaveBeenCalledWith('VOTING')
+    })
+
+    it('VOTING_STARTED受信時にsetVotablePlayersが呼ばれる', () => {
+      render(<RoomPhaseControllerContainer />)
+
+      const votingStartedHandler = mockSubscribe.mock.calls.find(
+        (call) => call[0] === 'VOTING_STARTED'
+      )?.[1]
+
+      const mockVotablePlayers = [
+        { playerId: 'p1', nickName: 'Player1', isHost: true },
+        { playerId: 'p2', nickName: 'Player2', isHost: false },
+      ]
+
+      act(() => {
+        votingStartedHandler?.({
+          type: 'VOTING_STARTED',
+          timeLimit: 60,
+          votablePlayers: mockVotablePlayers,
+        })
+      })
+
+      // setVotablePlayersが呼ばれることを確認
+      expect(mockSetVotablePlayers).toHaveBeenCalledWith(mockVotablePlayers)
     })
   })
 })

@@ -45,6 +45,7 @@ export function RoomPhaseControllerContainer() {
     setVotablePlayers,
     setVotes,
     setResult,
+    setPendingVotingStart,
     reset,
   } = useGameStore()
   const { setPlayers, setIsPlayersLoaded, removePlayer } = useRoomStore()
@@ -127,18 +128,20 @@ export function RoomPhaseControllerContainer() {
   }, [subscribe, unsubscribe, setRole, setTopic])
 
   // VOTING_STARTEDメッセージハンドラ
+  // フェーズ変更は保留し、ユーザーが「投票フェーズへ」ボタンを押すまで待つ
   useEffect(() => {
     const handleVotingStarted = (message: ServerMessage) => {
       const votingStarted = message as VotingStartedMessage
       setVotablePlayers(votingStarted.votablePlayers)
-      setPhase('VOTING')
+      // フェーズ変更を保留（proceedToVotingで実行）
+      setPendingVotingStart(votingStarted)
     }
 
     subscribe('VOTING_STARTED', handleVotingStarted)
     return () => {
       unsubscribe('VOTING_STARTED', handleVotingStarted)
     }
-  }, [subscribe, unsubscribe, setVotablePlayers, setPhase])
+  }, [subscribe, unsubscribe, setVotablePlayers, setPendingVotingStart])
 
   // GAME_ENDEDメッセージハンドラ
   useEffect(() => {

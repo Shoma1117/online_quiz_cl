@@ -13,7 +13,7 @@
  * @see docs/nextjs-basic-principle/part_2_container_presentational_pattern.md
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect } from 'react'
 import { QuestionPhasePresentation } from './presentational'
 import { useWebSocket } from '@/components/providers/websocket-provider'
 import { useGameStore, type QAMessage } from '@/stores/gameStore'
@@ -24,10 +24,17 @@ import type { LLMAnswerMessage, AnswerResultMessage, ServerMessage } from '@/typ
  */
 export function QuestionPhaseContainer() {
   const { connect, send, subscribe, unsubscribe } = useWebSocket()
-  const { qaMessages, role, correctAnswer, addQAMessage, setCorrectAnswer } = useGameStore()
-
-  // 最後の回答結果（正解/不正解のフィードバック用）
-  const [lastAnswerResult, setLastAnswerResult] = useState<boolean | null>(null)
+  const {
+    qaMessages,
+    role,
+    correctAnswer,
+    lastAnswerResult,
+    pendingVotingStart,
+    addQAMessage,
+    setCorrectAnswer,
+    setLastAnswerResult,
+    proceedToVoting,
+  } = useGameStore()
 
   // WebSocket接続を確保
   useEffect(() => {
@@ -56,7 +63,13 @@ export function QuestionPhaseContainer() {
   useEffect(() => {
     const handleAnswerResult = (message: ServerMessage) => {
       const answerResult = message as AnswerResultMessage
-      setLastAnswerResult(answerResult.correct)
+      // gameStoreにlastAnswerResultを保存
+      setLastAnswerResult({
+        correct: answerResult.correct,
+        playerId: answerResult.playerId,
+        playerNickName: answerResult.playerNickName,
+        correctAnswer: answerResult.correctAnswer,
+      })
       if (answerResult.correct && answerResult.correctAnswer) {
         setCorrectAnswer(answerResult.correctAnswer)
       }
@@ -66,7 +79,7 @@ export function QuestionPhaseContainer() {
     return () => {
       unsubscribe('ANSWER_RESULT', handleAnswerResult)
     }
-  }, [subscribe, unsubscribe, setCorrectAnswer])
+  }, [subscribe, unsubscribe, setCorrectAnswer, setLastAnswerResult])
 
   // 質問送信
   const handleAskQuestion = useCallback(
@@ -100,9 +113,11 @@ export function QuestionPhaseContainer() {
       qaMessages={qaMessages}
       correctAnswer={correctAnswer}
       lastAnswerResult={lastAnswerResult}
+      pendingVotingStart={pendingVotingStart}
       role={role}
       onAskQuestion={handleAskQuestion}
       onSubmitAnswer={handleSubmitAnswer}
+      onProceedToVoting={proceedToVoting}
     />
   )
 }

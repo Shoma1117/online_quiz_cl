@@ -12,16 +12,18 @@ import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import type { QAMessage } from '@/stores/gameStore'
-import type { Role } from '@/types/websocket'
+import type { QAMessage, AnswerResult } from '@/stores/gameStore'
+import type { Role, VotingStartedMessage } from '@/types/websocket'
 
 export interface QuestionPhasePresentationProps {
   qaMessages: QAMessage[]
   correctAnswer: string | null
-  lastAnswerResult: boolean | null
+  lastAnswerResult: AnswerResult | null
+  pendingVotingStart: VotingStartedMessage | null
   role: Role
   onAskQuestion: (question: string) => void
   onSubmitAnswer: (answer: string) => void
+  onProceedToVoting: () => void
 }
 
 /**
@@ -31,9 +33,11 @@ export function QuestionPhasePresentation({
   qaMessages,
   correctAnswer,
   lastAnswerResult,
+  pendingVotingStart,
   role,
   onAskQuestion,
   onSubmitAnswer,
+  onProceedToVoting,
 }: QuestionPhasePresentationProps) {
   const [questionInput, setQuestionInput] = useState('')
   const [answerInput, setAnswerInput] = useState('')
@@ -80,11 +84,19 @@ export function QuestionPhasePresentation({
 
       {/* フィードバック表示 */}
       {lastAnswerResult !== null && (
-        <Card className={lastAnswerResult ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'}>
+        <Card className={lastAnswerResult.correct ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'}>
           <CardContent className="pt-4">
-            <p className={`text-center font-bold ${lastAnswerResult ? 'text-green-600' : 'text-red-600'}`}>
-              {lastAnswerResult ? '正解！' : '残念、不正解...'}
+            <p className={`text-center font-bold ${lastAnswerResult.correct ? 'text-green-600' : 'text-red-600'}`}>
+              {lastAnswerResult.correct ? '正解！' : '残念、不正解...'}
             </p>
+            {/* 正解かつ投票フェーズへの遷移待ちの場合、ボタンを表示 */}
+            {lastAnswerResult.correct && pendingVotingStart && (
+              <div className="mt-4 text-center">
+                <Button onClick={onProceedToVoting} size="lg">
+                  投票フェーズへ
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

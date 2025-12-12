@@ -199,6 +199,38 @@ describe('QuestionPhaseContainer', () => {
   })
 
   describe('ANSWER_RESULT受信', () => {
+    it('ANSWER_RESULT（正解）を受信するとsetLastAnswerResultが呼ばれる', async () => {
+      useGameStore.getState().setRole('CITIZEN')
+      useGameStore.getState().setPhase('QUESTIONING')
+
+      mockServer.on('connection', (socket) => {
+        setTimeout(() => {
+          socket.send(
+            JSON.stringify({
+              type: 'ANSWER_RESULT',
+              correct: true,
+              playerId: 'player1',
+              playerNickName: 'プレイヤー1',
+              correctAnswer: 'りんご',
+            })
+          )
+        }, 100)
+      })
+
+      render(<QuestionPhaseContainer />, { wrapper })
+
+      await waitFor(
+        () => {
+          const lastResult = useGameStore.getState().lastAnswerResult
+          expect(lastResult).not.toBeNull()
+          expect(lastResult?.correct).toBe(true)
+          expect(lastResult?.playerNickName).toBe('プレイヤー1')
+          expect(lastResult?.correctAnswer).toBe('りんご')
+        },
+        { timeout: 3000 }
+      )
+    })
+
     it('ANSWER_RESULT（正解）を受信するとフィードバックが表示される', async () => {
       useGameStore.getState().setRole('CITIZEN')
       useGameStore.getState().setPhase('QUESTIONING')
@@ -281,6 +313,58 @@ describe('QuestionPhaseContainer', () => {
         },
         { timeout: 3000 }
       )
+    })
+  })
+
+  describe('投票フェーズへボタン', () => {
+    it('正解かつpendingVotingStartがある場合、「投票フェーズへ」ボタンが表示される', async () => {
+      useGameStore.getState().setRole('CITIZEN')
+      useGameStore.getState().setPhase('QUESTIONING')
+      useGameStore.getState().setLastAnswerResult({
+        correct: true,
+        playerId: 'player1',
+        playerNickName: 'プレイヤー1',
+        correctAnswer: 'りんご',
+      })
+      useGameStore.getState().setPendingVotingStart({
+        type: 'VOTING_STARTED',
+        timeLimit: 60,
+        votablePlayers: [],
+      })
+
+      render(<QuestionPhaseContainer />, { wrapper })
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /投票フェーズへ/ })).toBeInTheDocument()
+      })
+    })
+
+    it('「投票フェーズへ」ボタンをクリックするとproceedToVotingが呼ばれる', async () => {
+      useGameStore.getState().setRole('CITIZEN')
+      useGameStore.getState().setPhase('QUESTIONING')
+      useGameStore.getState().setLastAnswerResult({
+        correct: true,
+        playerId: 'player1',
+        playerNickName: 'プレイヤー1',
+        correctAnswer: 'りんご',
+      })
+      useGameStore.getState().setPendingVotingStart({
+        type: 'VOTING_STARTED',
+        timeLimit: 60,
+        votablePlayers: [
+          { playerId: 'p1', nickName: 'Player1', isHost: true },
+        ],
+      })
+
+      render(<QuestionPhaseContainer />, { wrapper })
+
+      const button = await screen.findByRole('button', { name: /投票フェーズへ/ })
+      await userEvent.click(button)
+
+      // proceedToVotingが呼ばれるとphaseがVOTINGになる
+      await waitFor(() => {
+        expect(useGameStore.getState().phase).toBe('VOTING')
+      })
     })
   })
 })

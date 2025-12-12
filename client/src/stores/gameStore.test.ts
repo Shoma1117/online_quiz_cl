@@ -5,8 +5,8 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useGameStore } from './gameStore'
-import type { Player } from '@/types/websocket'
-import type { QAMessage, GameResult } from './gameStore'
+import type { Player, VotingStartedMessage } from '@/types/websocket'
+import type { QAMessage, GameResult, AnswerResult } from './gameStore'
 
 // テスト用のモックデータ
 const mockPlayer1: Player = {
@@ -46,6 +46,19 @@ const mockGameResult: GameResult = {
   insiderCaught: true,
   winnerTeam: 'CITIZEN',
   correctAnswer: '犬',
+}
+
+const mockAnswerResult: AnswerResult = {
+  correct: true,
+  playerId: 'player-1',
+  playerNickName: 'プレイヤー1',
+  correctAnswer: '犬',
+}
+
+const mockVotingStartedMessage: VotingStartedMessage = {
+  type: 'VOTING_STARTED',
+  timeLimit: 60,
+  votablePlayers: [mockPlayer1, mockPlayer2, mockPlayer3],
 }
 
 describe('GameStore', () => {
@@ -113,6 +126,18 @@ describe('GameStore', () => {
       const state = useGameStore.getState()
 
       expect(state.result).toBeNull()
+    })
+
+    it('初期状態で lastAnswerResult は null である', () => {
+      const state = useGameStore.getState()
+
+      expect(state.lastAnswerResult).toBeNull()
+    })
+
+    it('初期状態で pendingVotingStart は null である', () => {
+      const state = useGameStore.getState()
+
+      expect(state.pendingVotingStart).toBeNull()
     })
   })
 
@@ -331,6 +356,82 @@ describe('GameStore', () => {
     })
   })
 
+  describe('setLastAnswerResult() アクション', () => {
+    it('回答結果を設定できる', () => {
+      useGameStore.getState().setLastAnswerResult(mockAnswerResult)
+
+      const state = useGameStore.getState()
+      expect(state.lastAnswerResult).toEqual(mockAnswerResult)
+    })
+
+    it('正解の回答結果を設定できる', () => {
+      useGameStore.getState().setLastAnswerResult(mockAnswerResult)
+
+      expect(useGameStore.getState().lastAnswerResult?.correct).toBe(true)
+      expect(useGameStore.getState().lastAnswerResult?.correctAnswer).toBe('犬')
+    })
+
+    it('不正解の回答結果を設定できる', () => {
+      const incorrectResult: AnswerResult = {
+        correct: false,
+        playerId: 'player-1',
+        playerNickName: 'プレイヤー1',
+      }
+      useGameStore.getState().setLastAnswerResult(incorrectResult)
+
+      expect(useGameStore.getState().lastAnswerResult?.correct).toBe(false)
+      expect(useGameStore.getState().lastAnswerResult?.correctAnswer).toBeUndefined()
+    })
+  })
+
+  describe('clearLastAnswerResult() アクション', () => {
+    it('回答結果をクリアできる', () => {
+      useGameStore.getState().setLastAnswerResult(mockAnswerResult)
+      useGameStore.getState().clearLastAnswerResult()
+
+      expect(useGameStore.getState().lastAnswerResult).toBeNull()
+    })
+  })
+
+  describe('setPendingVotingStart() アクション', () => {
+    it('保留中のVOTING_STARTEDメッセージを設定できる', () => {
+      useGameStore.getState().setPendingVotingStart(mockVotingStartedMessage)
+
+      const state = useGameStore.getState()
+      expect(state.pendingVotingStart).toEqual(mockVotingStartedMessage)
+    })
+
+    it('保留中のVOTING_STARTEDメッセージをnullに設定できる', () => {
+      useGameStore.getState().setPendingVotingStart(mockVotingStartedMessage)
+      useGameStore.getState().setPendingVotingStart(null)
+
+      expect(useGameStore.getState().pendingVotingStart).toBeNull()
+    })
+  })
+
+  describe('proceedToVoting() アクション', () => {
+    it('pendingVotingStartがある場合、フェーズをVOTINGに変更しvotablePlayersを設定する', () => {
+      useGameStore.getState().setLastAnswerResult(mockAnswerResult)
+      useGameStore.getState().setPendingVotingStart(mockVotingStartedMessage)
+
+      useGameStore.getState().proceedToVoting()
+
+      const state = useGameStore.getState()
+      expect(state.phase).toBe('VOTING')
+      expect(state.votablePlayers).toEqual(mockVotingStartedMessage.votablePlayers)
+      expect(state.pendingVotingStart).toBeNull()
+      expect(state.lastAnswerResult).toBeNull()
+    })
+
+    it('pendingVotingStartがnullの場合は何も変更しない', () => {
+      useGameStore.getState().setPhase('QUESTIONING')
+
+      useGameStore.getState().proceedToVoting()
+
+      expect(useGameStore.getState().phase).toBe('QUESTIONING')
+    })
+  })
+
   describe('setResult() アクション', () => {
     it('ゲーム結果を設定できる', () => {
       useGameStore.getState().setResult(mockGameResult)
@@ -384,6 +485,8 @@ describe('GameStore', () => {
       useGameStore.getState().setMyVote('player-2')
       useGameStore.getState().setVotes({ 'player-2': ['player-1'] })
       useGameStore.getState().setResult(mockGameResult)
+      useGameStore.getState().setLastAnswerResult(mockAnswerResult)
+      useGameStore.getState().setPendingVotingStart(mockVotingStartedMessage)
 
       // リセット
       useGameStore.getState().reset()
@@ -399,6 +502,8 @@ describe('GameStore', () => {
       expect(state.myVote).toBeNull()
       expect(state.votes).toBeNull()
       expect(state.result).toBeNull()
+      expect(state.lastAnswerResult).toBeNull()
+      expect(state.pendingVotingStart).toBeNull()
     })
   })
 

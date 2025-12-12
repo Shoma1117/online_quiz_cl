@@ -4,7 +4,7 @@
  * ゲーム状態を管理するZustand store
  */
 import { create } from 'zustand'
-import type { GamePhase, Role, Player, GameEndReason, WinnerTeam } from '@/types/websocket'
+import type { GamePhase, Role, Player, GameEndReason, WinnerTeam, VotingStartedMessage } from '@/types/websocket'
 
 // =============================================================================
 // 追加の型定義
@@ -25,6 +25,13 @@ export interface GameResult {
   correctAnswer: string
 }
 
+export interface AnswerResult {
+  correct: boolean
+  playerId: string
+  playerNickName: string
+  correctAnswer?: string
+}
+
 // =============================================================================
 // Store型定義
 // =============================================================================
@@ -40,6 +47,8 @@ export interface GameState {
   myVote: string | null
   votes: Record<string, string[]> | null
   result: GameResult | null
+  lastAnswerResult: AnswerResult | null
+  pendingVotingStart: VotingStartedMessage | null
 }
 
 export interface GameActions {
@@ -53,6 +62,10 @@ export interface GameActions {
   setMyVote: (targetPlayerId: string) => void
   setVotes: (votes: Record<string, string[]>) => void
   setResult: (result: GameResult) => void
+  setLastAnswerResult: (result: AnswerResult | null) => void
+  clearLastAnswerResult: () => void
+  setPendingVotingStart: (message: VotingStartedMessage | null) => void
+  proceedToVoting: () => void
   reset: () => void
 }
 
@@ -73,6 +86,8 @@ const initialState: GameState = {
   myVote: null,
   votes: null,
   result: null,
+  lastAnswerResult: null,
+  pendingVotingStart: null,
 }
 
 // =============================================================================
@@ -130,6 +145,33 @@ export const useGameStore = create<GameStore>((set) => ({
   setResult: (result: GameResult) =>
     set({
       result,
+    }),
+
+  setLastAnswerResult: (result: AnswerResult | null) =>
+    set({
+      lastAnswerResult: result,
+    }),
+
+  clearLastAnswerResult: () =>
+    set({
+      lastAnswerResult: null,
+    }),
+
+  setPendingVotingStart: (message: VotingStartedMessage | null) =>
+    set({
+      pendingVotingStart: message,
+    }),
+
+  proceedToVoting: () =>
+    set((state) => {
+      const pending = state.pendingVotingStart
+      if (!pending) return state
+      return {
+        phase: 'VOTING' as GamePhase,
+        votablePlayers: pending.votablePlayers,
+        pendingVotingStart: null,
+        lastAnswerResult: null,
+      }
     }),
 
   reset: () => set(initialState),
