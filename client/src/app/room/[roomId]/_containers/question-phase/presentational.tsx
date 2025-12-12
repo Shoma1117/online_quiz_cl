@@ -62,9 +62,6 @@ export function QuestionPhasePresentation({
             <p className="text-center text-destructive font-bold">
               あなたはインサイダーです
             </p>
-            <p className="text-center text-sm text-muted-foreground">
-              質問はできますが、回答はできません
-            </p>
           </CardContent>
         </Card>
       )}
@@ -172,25 +169,20 @@ export function QuestionPhasePresentation({
               placeholder="回答を入力..."
               value={answerInput}
               onChange={(e) => setAnswerInput(e.target.value)}
-              disabled={isInsider || isGameOver}
+              disabled={isGameOver}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !isInsider && !isGameOver) {
+                if (e.key === 'Enter' && !isGameOver) {
                   handleSubmitAnswer()
                 }
               }}
             />
             <Button
               onClick={handleSubmitAnswer}
-              disabled={isInsider || isGameOver || answerInput.trim() === ''}
+              disabled={isGameOver || answerInput.trim() === ''}
             >
               回答する
             </Button>
           </div>
-          {isInsider && !isGameOver && (
-            <p className="text-sm text-muted-foreground mt-2">
-              インサイダーは回答できません
-            </p>
-          )}
         </CardContent>
       </Card>
     </div>

@@ -156,11 +156,11 @@ describe('QuestionPhasePresentation', () => {
       expect(onSubmitAnswer).not.toHaveBeenCalled()
     })
 
-    it('インサイダーは回答入力欄が無効化される', () => {
+    it('インサイダーも回答入力欄が有効（回答可能）', () => {
       render(<QuestionPhasePresentation {...defaultProps} role="INSIDER" />)
 
       const input = screen.getByPlaceholderText(/回答を入力/)
-      expect(input).toBeDisabled()
+      expect(input).not.toBeDisabled()
     })
 
     it('正解が出た後は回答入力欄が無効化される', () => {
@@ -227,12 +227,23 @@ describe('QuestionPhasePresentation', () => {
       expect(screen.getByText('あなたはインサイダーです')).toBeInTheDocument()
     })
 
-    it('インサイダーは質問はできるが回答はできない旨が表示される', () => {
+    it('インサイダーも回答ボタンが有効（回答可能）', async () => {
       render(<QuestionPhasePresentation {...defaultProps} role="INSIDER" />)
 
-      // 回答ボタンが無効化されていることを確認
+      // 回答入力欄に入力する
+      const input = screen.getByPlaceholderText(/回答を入力/)
+      await userEvent.type(input, 'りんご')
+
+      // 入力がある状態でインサイダーでも回答ボタンが有効であることを確認
       const answerButton = screen.getByRole('button', { name: /回答する/ })
-      expect(answerButton).toBeDisabled()
+      expect(answerButton).not.toBeDisabled()
+    })
+
+    it('インサイダーに「回答できません」のメッセージは表示されない', () => {
+      render(<QuestionPhasePresentation {...defaultProps} role="INSIDER" />)
+
+      expect(screen.queryByText(/インサイダーは回答できません/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/回答はできません/)).not.toBeInTheDocument()
     })
   })
 })

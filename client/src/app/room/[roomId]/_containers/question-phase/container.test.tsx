@@ -78,10 +78,10 @@ describe('QuestionPhaseContainer', () => {
 
       render(<QuestionPhaseContainer />, { wrapper })
 
-      // インサイダーは回答入力欄が無効
+      // インサイダーも回答入力欄が有効（回答可能）
       await waitFor(() => {
         const answerInput = screen.getByPlaceholderText(/回答を入力/)
-        expect(answerInput).toBeDisabled()
+        expect(answerInput).not.toBeDisabled()
       })
     })
 

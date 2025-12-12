@@ -9,6 +9,7 @@
  * @see docs/nextjs-basic-principle/part_2_container_presentational_pattern.md
  */
 
+import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { RoomListPresentation } from '../room-list/presentational'
 import type { Room } from '@/types/websocket'
@@ -16,8 +17,10 @@ import type { Room } from '@/types/websocket'
 export interface LobbyPresentationProps {
   rooms: Room[]
   isLoading: boolean
+  isReloading: boolean
   onRoomClick: (roomId: string) => void
   onCreateRoomClick: () => void
+  onReload: () => void
 }
 
 /**
@@ -26,13 +29,26 @@ export interface LobbyPresentationProps {
 export function LobbyPresentation({
   rooms,
   isLoading,
+  isReloading,
   onRoomClick,
   onCreateRoomClick,
+  onReload,
 }: LobbyPresentationProps) {
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
       <header className="flex justify-between items-center mb-8">
-        <h1 className="text-2xl font-bold">ロビー</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold">ロビー</h1>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onReload}
+            disabled={isReloading}
+            aria-label="リロード"
+          >
+            <RefreshCw className={isReloading ? 'animate-spin' : ''} />
+          </Button>
+        </div>
         <Button onClick={onCreateRoomClick}>ルームを作成</Button>
       </header>
 

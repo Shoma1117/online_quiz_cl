@@ -36,10 +36,10 @@ describe('LobbyPresentation', () => {
   const defaultProps: LobbyPresentationProps = {
     rooms: [],
     isLoading: false,
-    isCreateModalOpen: false,
+    isReloading: false,
     onRoomClick: vi.fn(),
     onCreateRoomClick: vi.fn(),
-    onCloseCreateModal: vi.fn(),
+    onReload: vi.fn(),
   }
 
   describe('ルーム一覧表示', () => {
@@ -124,6 +124,40 @@ describe('LobbyPresentation', () => {
       render(<LobbyPresentation {...defaultProps} />)
 
       expect(screen.getByRole('heading', { name: /ロビー|ルーム一覧/i })).toBeInTheDocument()
+    })
+  })
+
+  describe('リロードボタン', () => {
+    it('リロードボタンが表示される', () => {
+      render(<LobbyPresentation {...defaultProps} />)
+
+      expect(screen.getByRole('button', { name: /リロード|更新|再読み込み/i })).toBeInTheDocument()
+    })
+
+    it('リロードボタンクリックでonReloadが呼ばれる', async () => {
+      const onReload = vi.fn()
+      render(<LobbyPresentation {...defaultProps} onReload={onReload} />)
+
+      const reloadButton = screen.getByRole('button', { name: /リロード|更新|再読み込み/i })
+      await userEvent.click(reloadButton)
+
+      expect(onReload).toHaveBeenCalledTimes(1)
+    })
+
+    it('isReloading時はボタンがdisabledになる', () => {
+      render(<LobbyPresentation {...defaultProps} isReloading={true} />)
+
+      const reloadButton = screen.getByRole('button', { name: /リロード|更新|再読み込み/i })
+      expect(reloadButton).toBeDisabled()
+    })
+
+    it('isReloading時はアイコンにanimate-spinクラスが付く', () => {
+      render(<LobbyPresentation {...defaultProps} isReloading={true} />)
+
+      // RefreshCwアイコンにanimate-spinクラスが付与されていることを確認
+      const reloadButton = screen.getByRole('button', { name: /リロード|更新|再読み込み/i })
+      const icon = reloadButton.querySelector('svg')
+      expect(icon).toHaveClass('animate-spin')
     })
   })
 })

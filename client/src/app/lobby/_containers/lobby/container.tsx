@@ -28,8 +28,10 @@ export function LobbyContainer() {
   const { send, connect, subscribe, unsubscribe } = useWebSocket()
   const rooms = useRoomStore((state) => state.rooms)
   const setRooms = useRoomStore((state) => state.setRooms)
+  const setIsHost = useRoomStore((state) => state.setIsHost)
 
   const [isLoading, setIsLoading] = useState(true)
+  const [isReloading, setIsReloading] = useState(false)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [joiningRoomId, setJoiningRoomId] = useState<string | null>(null)
 
@@ -48,6 +50,7 @@ export function LobbyContainer() {
       const msg = message as RoomListMessage
       setRooms(msg.rooms)
       setIsLoading(false)
+      setIsReloading(false)
     }
 
     subscribe('ROOM_LIST', handleRoomList)
@@ -90,13 +93,22 @@ export function LobbyContainer() {
   const handleRoomClick = useCallback(
     (roomId: string) => {
       setJoiningRoomId(roomId)
+      setIsHost(false) // 参加者はホストではない
       send({
         type: 'JOIN_ROOM',
         roomId,
       })
     },
-    [send]
+    [send, setIsHost]
   )
+
+  // リロードボタンクリック時の処理
+  const handleReload = useCallback(() => {
+    setIsReloading(true)
+    send({
+      type: 'GET_ROOM_LIST',
+    })
+  }, [send])
 
   // ルーム作成ボタンクリック時の処理
   const handleCreateRoomClick = useCallback(() => {
@@ -113,8 +125,10 @@ export function LobbyContainer() {
       <LobbyPresentation
         rooms={rooms}
         isLoading={isLoading}
+        isReloading={isReloading}
         onRoomClick={handleRoomClick}
         onCreateRoomClick={handleCreateRoomClick}
+        onReload={handleReload}
       />
       <CreateRoomModalContainer
         isOpen={isCreateModalOpen}

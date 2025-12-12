@@ -7,6 +7,7 @@
  * - ToastProvider: トースト通知
  * - ConnectionStatusProvider: 接続状態表示
  * - ErrorHandling: WebSocketエラーの自動処理
+ * - ConnectionErrorHandling: 接続切断時のリダイレクト処理
  *
  * WebSocketProviderの内部に配置する必要がある
  *
@@ -17,10 +18,21 @@ import { ToastProvider } from '@/components/shared/toast'
 import { ConnectionStatusProvider } from '@/components/shared/connection-status'
 import { useWebSocket } from '@/components/providers/websocket-provider'
 import { useErrorHandler } from '@/hooks/useErrorHandler'
+import { useConnectionErrorHandler } from '@/hooks/useConnectionErrorHandler'
 import type { ErrorMessage } from '@/types/websocket'
 
 interface AppShellProps {
   children: React.ReactNode
+}
+
+/**
+ * 接続切断時のリダイレクト統合コンポーネント
+ *
+ * WebSocket接続が切断された際に名前入力ページへリダイレクト
+ */
+function ConnectionErrorHandlingIntegration() {
+  useConnectionErrorHandler()
+  return null
 }
 
 /**
@@ -85,6 +97,7 @@ export function AppShell({ children }: AppShellProps) {
       <ConnectionStatusProvider />
       <ToastProvider />
       <ErrorHandlingIntegration />
+      <ConnectionErrorHandlingIntegration />
       {children}
     </>
   )

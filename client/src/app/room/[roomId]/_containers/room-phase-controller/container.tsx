@@ -4,36 +4,181 @@
  * RoomPhaseControllerContainer
  *
  * ルームページのメインContainerコンポーネント
- * - フェーズに応じたContainer切り替え（現在はWAITINGのみ）
+ * - GameStoreのphaseに応じたContainer切り替え
+ * - GAME_STARTED, ROLE_ASSIGNED, VOTING_STARTED, GAME_ENDED, GAME_RESTARTEDのハンドリング
  * - ChatPanelContainer統合（全フェーズ共通）
- * - 後のIssue（#20 GameStore）で他フェーズを統合
  *
  * @see docs/nextjs-basic-principle/part_2_container_presentational_pattern.md
  */
 
+import { useEffect } from 'react'
 import { WaitingRoomContainer } from '../waiting-room'
+import { RoleRevealContainer } from '../role-reveal'
+import { QuestionPhaseContainer } from '../question-phase'
+import { VotingPhaseContainer } from '../voting-phase'
+import { ResultScreenContainer } from '../result-screen'
 import { ChatPanelContainer } from '@/components/shared/chat-panel'
+import { useWebSocket } from '@/components/providers/websocket-provider'
+import { useGameStore } from '@/stores/gameStore'
+import { useRoomStore } from '@/stores/roomStore'
+import { useChatStore } from '@/stores/chatStore'
+import { useErrorStore } from '@/stores/errorStore'
+import type {
+  ServerMessage,
+  PlayerJoinedMessage,
+  RoleAssignedMessage,
+  VotingStartedMessage,
+  GameEndedMessage,
+} from '@/types/websocket'
 
 /**
  * ルームフェーズ制御のContainer Component
- *
- * 現在はWAITINGフェーズのみ実装
- * Issue #20-#25で他フェーズを追加予定:
- * - ROLE_ASSIGNING: RoleRevealContainer
- * - QUESTIONING: QuestionPhaseContainer
- * - VOTING: VotingPhaseContainer
- * - RESULTS: ResultScreenContainer
  */
 export function RoomPhaseControllerContainer() {
-  // TODO: Issue #20 でGameStoreからphaseを取得
-  // const phase = useGameStore((state) => state.phase)
+  const { subscribe, unsubscribe, connect } = useWebSocket()
+  const {
+    phase,
+    setPhase,
+    setRole,
+    setTopic,
+    setVotablePlayers,
+    setVotes,
+    setResult,
+    reset,
+  } = useGameStore()
+  const { setPlayers } = useRoomStore()
+  const { reset: resetChat } = useChatStore()
+  const { reset: resetError } = useErrorStore()
+
+  // WebSocket接続を確保
+  useEffect(() => {
+    connect()
+  }, [connect])
+
+  // PLAYER_JOINEDメッセージハンドラ
+  useEffect(() => {
+    const handlePlayerJoined = (message: ServerMessage) => {
+      const playerJoined = message as PlayerJoinedMessage
+      // playerListからPlayerオブジェクトを作成
+      const players = playerJoined.playerList.map((nickName, index) => ({
+        playerId: `player-${index}`,
+        nickName,
+        isHost: index === 0, // 最初のプレイヤーをホストとする
+      }))
+      setPlayers(players)
+      // isHostはlobby/create-room-modalで設定済みなので、ここでは変更しない
+    }
+
+    subscribe('PLAYER_JOINED', handlePlayerJoined)
+    return () => {
+      unsubscribe('PLAYER_JOINED', handlePlayerJoined)
+    }
+  }, [subscribe, unsubscribe, setPlayers])
+
+  // GAME_STARTEDメッセージハンドラ
+  useEffect(() => {
+    const handleGameStarted = () => {
+      setPhase('ROLE_ASSIGNING')
+    }
+
+    subscribe('GAME_STARTED', handleGameStarted)
+    return () => {
+      unsubscribe('GAME_STARTED', handleGameStarted)
+    }
+  }, [subscribe, unsubscribe, setPhase])
+
+  // ROLE_ASSIGNEDメッセージハンドラ
+  useEffect(() => {
+    const handleRoleAssigned = (message: ServerMessage) => {
+      const roleAssigned = message as RoleAssignedMessage
+      setRole(roleAssigned.role)
+      if (roleAssigned.topic) {
+        setTopic(roleAssigned.topic)
+      }
+    }
+
+    subscribe('ROLE_ASSIGNED', handleRoleAssigned)
+    return () => {
+      unsubscribe('ROLE_ASSIGNED', handleRoleAssigned)
+    }
+  }, [subscribe, unsubscribe, setRole, setTopic])
+
+  // VOTING_STARTEDメッセージハンドラ
+  useEffect(() => {
+    const handleVotingStarted = (message: ServerMessage) => {
+      const votingStarted = message as VotingStartedMessage
+      setVotablePlayers(votingStarted.votablePlayers)
+      setPhase('VOTING')
+    }
+
+    subscribe('VOTING_STARTED', handleVotingStarted)
+    return () => {
+      unsubscribe('VOTING_STARTED', handleVotingStarted)
+    }
+  }, [subscribe, unsubscribe, setVotablePlayers, setPhase])
+
+  // GAME_ENDEDメッセージハンドラ
+  useEffect(() => {
+    const handleGameEnded = (message: ServerMessage) => {
+      const gameEnded = message as GameEndedMessage
+      setResult({
+        reason: gameEnded.reason,
+        insiderId: gameEnded.insiderId,
+        insiderNickName: gameEnded.insiderNickName,
+        insiderCaught: gameEnded.insiderCaught,
+        winnerTeam: gameEnded.winnerTeam,
+        correctAnswer: gameEnded.correctAnswer,
+      })
+      if (gameEnded.votes) {
+        setVotes(gameEnded.votes)
+      }
+      setPhase('RESULTS')
+    }
+
+    subscribe('GAME_ENDED', handleGameEnded)
+    return () => {
+      unsubscribe('GAME_ENDED', handleGameEnded)
+    }
+  }, [subscribe, unsubscribe, setResult, setVotes, setPhase])
+
+  // GAME_RESTARTEDメッセージハンドラ
+  useEffect(() => {
+    const handleGameRestarted = () => {
+      reset() // gameStore.reset()
+      resetChat() // chatStore.reset() - チャットメッセージをクリア
+      resetError() // errorStore.reset() - トーストをクリア
+      // roomStoreのisHostは維持する（再戦でも同じホスト）
+    }
+
+    subscribe('GAME_RESTARTED', handleGameRestarted)
+    return () => {
+      unsubscribe('GAME_RESTARTED', handleGameRestarted)
+    }
+  }, [subscribe, unsubscribe, reset, resetChat, resetError])
+
+  // フェーズに応じたコンポーネントを表示
+  const renderPhaseComponent = () => {
+    switch (phase) {
+      case 'WAITING':
+        return <WaitingRoomContainer />
+      case 'ROLE_ASSIGNING':
+        return <RoleRevealContainer />
+      case 'QUESTIONING':
+        return <QuestionPhaseContainer />
+      case 'VOTING':
+        return <VotingPhaseContainer />
+      case 'RESULTS':
+        return <ResultScreenContainer />
+      default:
+        return <WaitingRoomContainer />
+    }
+  }
 
   return (
     <div className="flex h-screen">
       {/* メインコンテンツ */}
-      <main className="flex-1 overflow-auto">
-        {/* 現在はWAITINGフェーズのみ */}
-        <WaitingRoomContainer />
+      <main className="flex-1 overflow-auto p-4">
+        {renderPhaseComponent()}
       </main>
 
       {/* サイドバー: チャットパネル */}
