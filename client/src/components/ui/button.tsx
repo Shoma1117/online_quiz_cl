@@ -9,16 +9,23 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        default:
+          "bg-primary text-primary-foreground shadow-[0_0_10px_var(--glow-cyan)] hover:shadow-[0_0_20px_var(--glow-cyan)] hover:scale-[1.02] active:scale-[0.98]",
         destructive:
-          "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "bg-destructive text-white shadow-[0_0_10px_var(--glow-red)] hover:shadow-[0_0_20px_var(--glow-red)] hover:scale-[1.02] active:scale-[0.98] focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
+          "border bg-transparent border-white/20 text-text-primary shadow-xs hover:bg-white/5 hover:border-white/40",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // NEON NOIR variants
+        neon: "bg-neon-cyan text-bg-deep font-semibold shadow-[0_0_10px_var(--glow-cyan)] hover:shadow-[0_0_20px_var(--glow-cyan),0_0_40px_var(--glow-cyan)] hover:scale-[1.02] active:scale-[0.98]",
+        danger:
+          "bg-neon-magenta text-white font-semibold shadow-[0_0_10px_var(--glow-magenta)] hover:shadow-[0_0_20px_var(--glow-magenta)] hover:scale-[1.02] active:scale-[0.98]",
+        "ghost-neon":
+          "bg-transparent border border-neon-cyan/50 text-neon-cyan hover:bg-neon-cyan/10 hover:border-neon-cyan hover:shadow-[0_0_10px_var(--glow-cyan)]",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",
