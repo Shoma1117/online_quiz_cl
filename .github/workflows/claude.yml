@@ -47,6 +47,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          base_branch: develop
           show_full_output: true
           claude_args: |
             --mcp-config /tmp/mcp-config.json
