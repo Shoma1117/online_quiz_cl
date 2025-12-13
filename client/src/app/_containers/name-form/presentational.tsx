@@ -12,6 +12,7 @@ import { useId, type FormEvent } from 'react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { Card, CardContent } from '@/components/ui/card'
 
 export interface NameFormPresentationProps {
   value: string
@@ -41,40 +42,58 @@ export function NameFormPresentation({
   }
 
   return (
-    <form
-      role="form"
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-4 w-full max-w-sm"
-    >
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={inputId}>ニックネーム</Label>
-        <Input
-          id={inputId}
-          type="text"
-          placeholder="ニックネームを入力"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={isLoading}
-          aria-invalid={hasError}
-          aria-describedby={hasError ? errorId : undefined}
-        />
-        {hasError && (
-          <p
-            id={errorId}
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {error}
-          </p>
-        )}
+    <div className="flex flex-col items-center gap-8 animate-fade-in-up">
+      {/* Game Title with NEON NOIR styling */}
+      <div className="text-center">
+        <h1 className="font-display text-4xl md:text-6xl font-bold uppercase tracking-wider text-neon-cyan text-glow-cyan">
+          INSIDER GAME
+        </h1>
+        <p className="mt-2 text-text-secondary font-display text-lg">
+          インサイダーゲーム
+        </p>
       </div>
 
-      <Button
-        type="submit"
-        disabled={isLoading}
-      >
-        {isLoading ? '送信中...' : '参加する'}
-      </Button>
-    </form>
+      {/* Form wrapped in elevated Card */}
+      <Card variant="elevated" className="w-full max-w-sm">
+        <CardContent>
+          <form
+            role="form"
+            onSubmit={handleSubmit}
+            className="flex flex-col gap-4"
+          >
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={inputId}>ニックネーム</Label>
+              <Input
+                id={inputId}
+                type="text"
+                placeholder="ニックネームを入力"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                disabled={isLoading}
+                aria-invalid={hasError}
+                aria-describedby={hasError ? errorId : undefined}
+              />
+              {hasError && (
+                <p
+                  id={errorId}
+                  role="alert"
+                  className="text-sm text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+
+            <Button
+              type="submit"
+              variant="neon"
+              disabled={isLoading}
+            >
+              {isLoading ? '送信中...' : '参加する'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
   )
 }

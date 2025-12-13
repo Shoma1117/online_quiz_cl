@@ -63,14 +63,21 @@ export function CreateRoomModalPresentation({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent
+        showCloseButton={false}
+        className="bg-bg-elevated/95 backdrop-blur-lg border-white/15 shadow-[0_0_30px_var(--glow-cyan)]"
+      >
         <DialogHeader>
-          <DialogTitle>ルームを作成</DialogTitle>
+          <DialogTitle className="font-display text-xl text-neon-cyan">
+            ルームを作成
+          </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="roomName">ルーム名</Label>
+            <Label htmlFor="roomName" className="text-text-secondary">
+              ルーム名
+            </Label>
             <Input
               id="roomName"
               value={roomName}
@@ -80,14 +87,24 @@ export function CreateRoomModalPresentation({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="category">カテゴリ</Label>
+            <Label htmlFor="category" className="text-text-secondary">
+              カテゴリ
+            </Label>
             <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger id="category" aria-label="カテゴリ">
+              <SelectTrigger
+                id="category"
+                aria-label="カテゴリ"
+                className="bg-bg-surface border-white/10 text-text-primary focus:border-neon-cyan focus:ring-neon-cyan/20"
+              >
                 <SelectValue placeholder="カテゴリを選択" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-bg-elevated border-white/15">
                 {DEFAULT_CATEGORIES.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
+                  <SelectItem
+                    key={cat}
+                    value={cat}
+                    className="text-text-primary hover:bg-neon-cyan/10 focus:bg-neon-cyan/10"
+                  >
                     {cat}
                   </SelectItem>
                 ))}
@@ -96,16 +113,16 @@ export function CreateRoomModalPresentation({
           </div>
 
           {error && (
-            <div role="alert" className="text-sm text-destructive">
+            <div role="alert" className="text-sm text-neon-red">
               {error}
             </div>
           )}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="ghost-neon" onClick={onClose}>
               キャンセル
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button type="submit" variant="neon" disabled={isLoading}>
               {isLoading ? '作成中...' : '作成'}
             </Button>
           </DialogFooter>
