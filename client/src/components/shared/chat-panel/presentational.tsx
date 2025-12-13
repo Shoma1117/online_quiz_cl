@@ -4,8 +4,10 @@
  * チャットパネルのPresentationalコンポーネント
  * - 純粋なUIコンポーネント（propsのみに依存）
  * - Container Componentから呼び出される
+ * NEON NOIR: ダーク/ガラススタイル、シアングラデーション自分メッセージ、slide-inアニメーション
  *
  * @see docs/nextjs-basic-principle/part_2_container_presentational_pattern.md
+ * @see docs/specs/frontend-redesign/design-spec.md - Chat Panel Component
  */
 
 import { useState, useRef, useEffect, useId, type FormEvent } from 'react'
@@ -22,6 +24,7 @@ export interface ChatPanelPresentationProps {
 
 /**
  * チャットパネルのPresentation Component
+ * NEON NOIR: ガラススタイルのメッセージバブル
  */
 export function ChatPanelPresentation({
   messages,
@@ -54,7 +57,7 @@ export function ChatPanelPresentation({
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-bg-surface/50 backdrop-blur-sm rounded-lg">
       {/* メッセージリスト */}
       <div
         role="log"
@@ -69,17 +72,21 @@ export function ChatPanelPresentation({
               key={message.id}
               data-testid="chat-message"
               data-own={own}
-              className={`flex flex-col ${own ? 'items-end' : 'items-start'}`}
+              className={`flex flex-col animate-fade-in-up ${own ? 'items-end' : 'items-start'}`}
             >
-              <span className="text-xs text-muted-foreground mb-1">
+              <span className="text-xs text-text-muted mb-1">
                 {message.nickName}
               </span>
               <div
-                className={`px-3 py-2 rounded-lg max-w-[80%] ${
-                  own
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted'
-                }`}
+                className={`
+                  px-3 py-2 rounded-lg max-w-[80%]
+                  backdrop-blur-sm
+                  ${
+                    own
+                      ? 'bg-gradient-to-r from-neon-cyan/20 to-neon-cyan/10 border border-neon-cyan/30 text-text-primary'
+                      : 'bg-bg-elevated/80 border border-white/10 text-text-primary'
+                  }
+                `}
               >
                 {message.message}
               </div>
@@ -94,7 +101,7 @@ export function ChatPanelPresentation({
         role="form"
         aria-label={`チャット入力フォーム-${formId}`}
         onSubmit={handleSubmit}
-        className="border-t p-4 flex gap-2"
+        className="border-t border-white/10 p-4 flex gap-2"
       >
         <Input
           type="text"
@@ -107,6 +114,7 @@ export function ChatPanelPresentation({
         <Button
           type="submit"
           disabled={!canSend}
+          variant="neon"
         >
           送信
         </Button>
