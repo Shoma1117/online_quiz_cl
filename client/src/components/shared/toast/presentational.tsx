@@ -3,29 +3,42 @@
  *
  * トースト通知のUI表示コンポーネント（純粋なUI）
  * Store連携はContainerで行う
+ * NEON NOIR: ダーク背景、ネオンアクセントボーダー、タイプ別グローシャドウ
  *
  * @see docs/nextjs-basic-principle/part_2_container_presentational_pattern.md
+ * @see docs/specs/frontend-redesign/design-spec.md - Toast Component
  */
 import type { Toast, ToastType } from '@/stores/errorStore'
 
 /**
- * トーストタイプ別のスタイル
+ * NEON NOIR: トーストタイプ別のスタイル
+ * - ダーク背景 + ネオンアクセントボーダー + タイプ別グローシャドウ
  */
 const toastStyles: Record<ToastType, string> = {
-  error: 'bg-red-500 text-white border-red-600',
-  warning: 'bg-yellow-500 text-black border-yellow-600',
-  success: 'bg-green-500 text-white border-green-600',
-  info: 'bg-blue-500 text-white border-blue-600',
+  error: 'bg-bg-elevated/95 text-text-primary border-neon-red/50 shadow-[0_0_20px_var(--glow-red)]',
+  warning: 'bg-bg-elevated/95 text-text-primary border-neon-gold/50 shadow-[0_0_20px_var(--glow-gold)]',
+  success: 'bg-bg-elevated/95 text-text-primary border-neon-lime/50 shadow-[0_0_20px_var(--glow-lime)]',
+  info: 'bg-bg-elevated/95 text-text-primary border-neon-cyan/50 shadow-[0_0_20px_var(--glow-cyan)]',
+}
+
+/**
+ * NEON NOIR: トーストタイプ別のアイコンカラー
+ */
+const toastIconColors: Record<ToastType, string> = {
+  error: 'text-neon-red',
+  warning: 'text-neon-gold',
+  success: 'text-neon-lime',
+  info: 'text-neon-cyan',
 }
 
 /**
  * トーストタイプ別のアイコン
  */
 const toastIcons: Record<ToastType, string> = {
-  error: '❌',
-  warning: '⚠️',
+  error: '✕',
+  warning: '⚠',
   success: '✓',
-  info: 'ℹ️',
+  info: 'ℹ',
 }
 
 interface ToastItemProps {
@@ -35,21 +48,27 @@ interface ToastItemProps {
 
 /**
  * 単一トースト表示コンポーネント
+ * NEON NOIR: slide-in entrance animation
  */
 export function ToastItem({ toast, onClose }: ToastItemProps) {
   return (
     <div
       role="alert"
       data-type={toast.type}
-      className={`flex items-center gap-3 px-4 py-3 rounded-lg border shadow-lg ${toastStyles[toast.type]}`}
+      className={`
+        flex items-center gap-3 px-4 py-3
+        rounded-lg border backdrop-blur-md
+        animate-fade-in-up
+        ${toastStyles[toast.type]}
+      `}
     >
-      <span className="text-lg" aria-hidden="true">
+      <span className={`text-lg ${toastIconColors[toast.type]}`} aria-hidden="true">
         {toastIcons[toast.type]}
       </span>
       <span className="flex-1">{toast.message}</span>
       <button
         onClick={() => onClose(toast.id)}
-        className="p-1 hover:opacity-80 transition-opacity"
+        className="p-1 text-text-secondary hover:text-text-primary transition-colors"
         aria-label="閉じる"
       >
         <svg
