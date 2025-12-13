@@ -1,15 +1,40 @@
 import * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+const cardVariants = cva(
+  "flex flex-col gap-6 rounded-xl py-6 text-card-foreground animate-fade-in-up",
+  {
+    variants: {
+      variant: {
+        default:
+          "bg-bg-surface/80 backdrop-blur-md border border-white/10",
+        elevated:
+          "bg-bg-elevated/90 backdrop-blur-lg border border-white/15 shadow-lg",
+        citizen:
+          "bg-bg-surface/80 backdrop-blur-md border border-neon-cyan/30 shadow-[0_0_20px_var(--glow-cyan)]",
+        insider:
+          "bg-bg-surface/80 backdrop-blur-md border border-neon-magenta/30 shadow-[0_0_20px_var(--glow-magenta)]",
+        success:
+          "bg-bg-surface/80 backdrop-blur-md border border-neon-lime/30 shadow-[0_0_15px_var(--glow-lime)]",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  }
+)
+
+function Card({
+  className,
+  variant,
+  ...props
+}: React.ComponentProps<"div"> & VariantProps<typeof cardVariants>) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm",
-        className
-      )}
+      className={cn(cardVariants({ variant, className }))}
       {...props}
     />
   )
@@ -89,4 +114,5 @@ export {
   CardAction,
   CardDescription,
   CardContent,
+  cardVariants,
 }
