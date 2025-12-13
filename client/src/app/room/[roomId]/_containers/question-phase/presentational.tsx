@@ -86,6 +86,9 @@ export function QuestionPhasePresentation({
       {lastAnswerResult !== null && (
         <Card className={lastAnswerResult.correct ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'}>
           <CardContent className="pt-4">
+            <p className="text-center text-sm text-muted-foreground mb-1">
+              {lastAnswerResult.playerNickName} さんの回答
+            </p>
             <p className={`text-center font-bold ${lastAnswerResult.correct ? 'text-green-600' : 'text-red-600'}`}>
               {lastAnswerResult.correct ? '正解！' : '残念、不正解...'}
             </p>
