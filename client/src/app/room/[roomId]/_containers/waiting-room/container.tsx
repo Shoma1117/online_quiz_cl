@@ -30,7 +30,7 @@ const MIN_PLAYERS = 3
 export function WaitingRoomContainer() {
   const router = useRouter()
   const { send, connect, subscribe, unsubscribe } = useWebSocket()
-  const { players, isHost, isPlayersLoaded, reset: resetRoom } = useRoomStore()
+  const { players, isHost, reset: resetRoom } = useRoomStore()
   const { reset: resetChat } = useChatStore()
   const { reset: resetGame } = useGameStore()
   const { reset: resetError } = useErrorStore()

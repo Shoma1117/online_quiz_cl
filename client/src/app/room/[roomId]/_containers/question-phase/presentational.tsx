@@ -222,7 +222,6 @@ export function QuestionPhasePresentation({
             <Button
               onClick={handleSubmitAnswer}
               disabled={isGameOver || answerInput.trim() === ''}
-              className="bg-neon-gold text-bg-deep font-semibold shadow-[0_0_10px_var(--glow-gold)] hover:shadow-[0_0_20px_var(--glow-gold),0_0_40px_var(--glow-gold)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:hover:scale-100 disabled:hover:shadow-[0_0_10px_var(--glow-gold)]"
             >
               回答する
             </Button>

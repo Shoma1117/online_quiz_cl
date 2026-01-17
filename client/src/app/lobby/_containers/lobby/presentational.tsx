@@ -37,24 +37,19 @@ export function LobbyPresentation({
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl animate-fade-in-up">
       <header className="flex justify-between items-center mb-8">
-        <div className="flex items-center gap-3">
-          <h1 className="font-display text-2xl md:text-3xl font-bold uppercase tracking-wider text-neon-cyan">
-            ロビー
-          </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold">ロビー</h1>
           <Button
             variant="ghost"
             size="icon"
             onClick={onReload}
             disabled={isReloading}
             aria-label="リロード"
-            className="text-text-secondary hover:text-neon-cyan"
           >
             <RefreshCw className={isReloading ? 'animate-spin' : ''} />
           </Button>
         </div>
-        <Button variant="neon" onClick={onCreateRoomClick}>
-          ルームを作成
-        </Button>
+        <Button onClick={onCreateRoomClick}>ルームを作成</Button>
       </header>
 
       <main>

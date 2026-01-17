@@ -29,8 +29,6 @@ export function LobbyContainer() {
   const rooms = useRoomStore((state) => state.rooms)
   const setRooms = useRoomStore((state) => state.setRooms)
   const setIsHost = useRoomStore((state) => state.setIsHost)
-  const setPlayers = useRoomStore((state) => state.setPlayers)
-  const setIsPlayersLoaded = useRoomStore((state) => state.setIsPlayersLoaded)
 
   const [isLoading, setIsLoading] = useState(true)
   const [isReloading, setIsReloading] = useState(false)

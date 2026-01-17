@@ -281,7 +281,6 @@ describe('WaitingRoomContainer', () => {
       // ストアにデータを設定
       useRoomStore.getState().setPlayers(threePlayers)
       useRoomStore.getState().setIsHost(true)
-      useRoomStore.getState().setIsPlayersLoaded(true)
       useChatStore.getState().addMessage('テスト', 'チャットメッセージ')
       useGameStore.getState().setPhase('QUESTIONING')
       useErrorStore.getState().showError('テストエラー')
