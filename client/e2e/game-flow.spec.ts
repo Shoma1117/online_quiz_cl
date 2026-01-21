@@ -386,6 +386,9 @@ test.describe('ゲームフロー - 質問→回答フロー', () => {
     // 正解フィードバックが表示されることを確認
     await expect(page.getByText('正解！')).toBeVisible({ timeout: 10000 })
 
+    // 投票フェーズへボタンをクリック
+    await page.getByRole('button', { name: '投票フェーズへ' }).click()
+
     // 投票フェーズに遷移することを確認
     await expect(page.getByTestId('voting-phase')).toBeVisible({ timeout: 10000 })
     await expect(page.getByText('インサイダー投票', { exact: true })).toBeVisible()
@@ -406,6 +409,8 @@ test.describe('ゲームフロー - 投票→結果表示', () => {
     const answerInput = page.getByPlaceholder('回答を入力...')
     await answerInput.fill('犬')
     await page.getByRole('button', { name: '回答する' }).click()
+    await expect(page.getByText('正解！')).toBeVisible({ timeout: 10000 })
+    await page.getByRole('button', { name: '投票フェーズへ' }).click()
     await expect(page.getByTestId('voting-phase')).toBeVisible({ timeout: 10000 })
 
     // 投票対象が表示されていることを確認
@@ -427,7 +432,7 @@ test.describe('ゲームフロー - 投票→結果表示', () => {
     await expect(page.getByText('市民チームの勝利!')).toBeVisible()
 
     // インサイダーが公開されることを確認
-    await expect(page.getByText('プレイヤー2')).toBeVisible()
+    await expect(page.getByText('プレイヤー2').first()).toBeVisible()
 
     // 正解が表示されることを確認
     await expect(page.getByText('犬')).toBeVisible()
@@ -447,6 +452,8 @@ test.describe('ゲームフロー - 再戦', () => {
     const answerInput = page.getByPlaceholder('回答を入力...')
     await answerInput.fill('犬')
     await page.getByRole('button', { name: '回答する' }).click()
+    await expect(page.getByText('正解！')).toBeVisible({ timeout: 10000 })
+    await page.getByRole('button', { name: '投票フェーズへ' }).click()
     await expect(page.getByTestId('voting-phase')).toBeVisible({ timeout: 10000 })
 
     const voteButtons = page.getByRole('button', { name: '投票' })
@@ -476,6 +483,8 @@ test.describe('ゲームフロー - 再戦', () => {
     const answerInput = page.getByPlaceholder('回答を入力...')
     await answerInput.fill('犬')
     await page.getByRole('button', { name: '回答する' }).click()
+    await expect(page.getByText('正解！')).toBeVisible({ timeout: 10000 })
+    await page.getByRole('button', { name: '投票フェーズへ' }).click()
     await expect(page.getByTestId('voting-phase')).toBeVisible({ timeout: 10000 })
 
     const voteButtons = page.getByRole('button', { name: '投票' })
