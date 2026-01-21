@@ -20,9 +20,11 @@ describe('QuestionPhasePresentation', () => {
     qaMessages: [],
     correctAnswer: null,
     lastAnswerResult: null,
+    pendingVotingStart: null,
     role: 'CITIZEN',
     onAskQuestion: vi.fn(),
     onSubmitAnswer: vi.fn(),
+    onProceedToVoting: vi.fn(),
   }
 
   beforeEach(() => {
@@ -174,20 +176,37 @@ describe('QuestionPhasePresentation', () => {
   })
 
   describe('正解/不正解フィードバック表示', () => {
-    it('lastAnswerResult=trueの場合、正解メッセージが表示される', () => {
+    it('正解の場合、正解メッセージと正解者名が表示される', () => {
       render(
-        <QuestionPhasePresentation {...defaultProps} lastAnswerResult={true} />
+        <QuestionPhasePresentation
+          {...defaultProps}
+          lastAnswerResult={{
+            correct: true,
+            playerId: 'player-1',
+            playerNickName: 'テストプレイヤー',
+            correctAnswer: 'りんご',
+          }}
+        />
       )
 
       expect(screen.getByText(/正解/)).toBeInTheDocument()
+      expect(screen.getByText(/テストプレイヤー/)).toBeInTheDocument()
     })
 
-    it('lastAnswerResult=falseの場合、不正解メッセージが表示される', () => {
+    it('不正解の場合、不正解メッセージと回答者名が表示される', () => {
       render(
-        <QuestionPhasePresentation {...defaultProps} lastAnswerResult={false} />
+        <QuestionPhasePresentation
+          {...defaultProps}
+          lastAnswerResult={{
+            correct: false,
+            playerId: 'player-2',
+            playerNickName: '別のプレイヤー',
+          }}
+        />
       )
 
       expect(screen.getByText(/不正解|残念/)).toBeInTheDocument()
+      expect(screen.getByText(/別のプレイヤー/)).toBeInTheDocument()
     })
 
     it('lastAnswerResult=nullの場合、フィードバックは表示されない', () => {
@@ -195,7 +214,7 @@ describe('QuestionPhasePresentation', () => {
         <QuestionPhasePresentation {...defaultProps} lastAnswerResult={null} />
       )
 
-      expect(screen.queryByText(/正解/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/正解！/)).not.toBeInTheDocument()
       expect(screen.queryByText(/不正解|残念/)).not.toBeInTheDocument()
     })
   })

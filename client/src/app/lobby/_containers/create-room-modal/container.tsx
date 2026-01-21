@@ -19,6 +19,7 @@ import {
 } from './presentational'
 import { useWebSocket } from '@/components/providers/websocket-provider'
 import { useRoomStore } from '@/stores/roomStore'
+import { useUserStore } from '@/stores/userStore'
 import type { ServerMessage, RoomCreatedMessage } from '@/types/websocket'
 
 export interface CreateRoomModalContainerProps {
@@ -36,6 +37,9 @@ export function CreateRoomModalContainer({
   const router = useRouter()
   const { send, connect, subscribe, unsubscribe } = useWebSocket()
   const setIsHost = useRoomStore((state) => state.setIsHost)
+  const setPlayers = useRoomStore((state) => state.setPlayers)
+  const setIsPlayersLoaded = useRoomStore((state) => state.setIsPlayersLoaded)
+  const nickName = useUserStore((state) => state.nickName)
 
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -49,6 +53,17 @@ export function CreateRoomModalContainer({
   useEffect(() => {
     const handleRoomCreated = (message: ServerMessage) => {
       const msg = message as RoomCreatedMessage
+      setIsHost(true) // ルーム作成者はホスト
+
+      // 自分自身をプレイヤーとして設定（サーバーはPLAYER_JOINEDを送信しない）
+      const players = [{
+        playerId: 'player-0',
+        nickName: nickName || 'ホスト',
+        isHost: true,
+      }]
+      setPlayers(players)
+      setIsPlayersLoaded(true)
+
       setIsLoading(false)
       setIsHost(true) // ルーム作成者はホスト
       onClose()
@@ -60,7 +75,7 @@ export function CreateRoomModalContainer({
     return () => {
       unsubscribe('ROOM_CREATED', handleRoomCreated)
     }
-  }, [subscribe, unsubscribe, onClose, router, setIsHost])
+  }, [subscribe, unsubscribe, setIsHost, router, setPlayers, setIsPlayersLoaded, onClose, nickName])
 
   // フォーム送信処理
   const handleSubmit = useCallback(

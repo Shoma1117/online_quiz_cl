@@ -26,6 +26,7 @@ import { useErrorStore } from '@/stores/errorStore'
 import type {
   ServerMessage,
   PlayerJoinedMessage,
+  PlayerLeftMessage,
   RoleAssignedMessage,
   VotingStartedMessage,
   GameEndedMessage,
@@ -44,9 +45,10 @@ export function RoomPhaseControllerContainer() {
     setVotablePlayers,
     setVotes,
     setResult,
+    setPendingVotingStart,
     reset,
   } = useGameStore()
-  const { setPlayers } = useRoomStore()
+  const { setPlayers, setIsPlayersLoaded, removePlayer } = useRoomStore()
   const { reset: resetChat } = useChatStore()
   const { reset: resetError } = useErrorStore()
 
@@ -66,6 +68,7 @@ export function RoomPhaseControllerContainer() {
         isHost: index === 0, // 最初のプレイヤーをホストとする
       }))
       setPlayers(players)
+      setIsPlayersLoaded(true) // プレイヤー情報の読み込み完了
       // isHostはlobby/create-room-modalで設定済みなので、ここでは変更しない
     }
 
@@ -73,7 +76,28 @@ export function RoomPhaseControllerContainer() {
     return () => {
       unsubscribe('PLAYER_JOINED', handlePlayerJoined)
     }
-  }, [subscribe, unsubscribe, setPlayers])
+  }, [subscribe, unsubscribe, setPlayers, setIsPlayersLoaded])
+
+  // PLAYER_LEFTメッセージハンドラ
+  useEffect(() => {
+    const handlePlayerLeft = (message: ServerMessage) => {
+      const playerLeft = message as PlayerLeftMessage
+      // playerNameから該当プレイヤーを探してremove
+      // getState()で最新のplayersを取得（依存配列に入れない）
+      const currentPlayers = useRoomStore.getState().players
+      const targetPlayer = currentPlayers.find(
+        (p) => p.nickName === playerLeft.playerName
+      )
+      if (targetPlayer) {
+        removePlayer(targetPlayer.playerId)
+      }
+    }
+
+    subscribe('PLAYER_LEFT', handlePlayerLeft)
+    return () => {
+      unsubscribe('PLAYER_LEFT', handlePlayerLeft)
+    }
+  }, [subscribe, unsubscribe, removePlayer])
 
   // GAME_STARTEDメッセージハンドラ
   useEffect(() => {
@@ -104,18 +128,20 @@ export function RoomPhaseControllerContainer() {
   }, [subscribe, unsubscribe, setRole, setTopic])
 
   // VOTING_STARTEDメッセージハンドラ
+  // フェーズ変更は保留し、ユーザーが「投票フェーズへ」ボタンを押すまで待つ
   useEffect(() => {
     const handleVotingStarted = (message: ServerMessage) => {
       const votingStarted = message as VotingStartedMessage
       setVotablePlayers(votingStarted.votablePlayers)
-      setPhase('VOTING')
+      // フェーズ変更を保留（proceedToVotingで実行）
+      setPendingVotingStart(votingStarted)
     }
 
     subscribe('VOTING_STARTED', handleVotingStarted)
     return () => {
       unsubscribe('VOTING_STARTED', handleVotingStarted)
     }
-  }, [subscribe, unsubscribe, setVotablePlayers, setPhase])
+  }, [subscribe, unsubscribe, setVotablePlayers, setPendingVotingStart])
 
   // GAME_ENDEDメッセージハンドラ
   useEffect(() => {

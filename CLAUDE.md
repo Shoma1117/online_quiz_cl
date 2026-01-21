@@ -12,6 +12,8 @@ Online Quiz - インサイダーゲームのNext.jsクライアント（TDD開�
 | **データモデル** | `docs/specs/client-tdd/data-model.md` | エンティティ定義 |
 | **タスク詳細** | `docs/specs/client-tdd/tasks.md` | 各Issueの詳細タスク |
 | **Next.js設計原則** | `docs/nextjs-basic-principle/` | akfm「Next.jsの考え方」（設計判断時必読） |
+| **デザイン仕様** | `docs/specs/frontend-redesign/design-spec.md` | NEON NOIRデザインシステム（UI実装時必読） |
+| **デザインタスク** | `docs/specs/frontend-redesign/tasks.md` | フロントエンドリデザイン82タスク |
 
 ## 📘 Next.js 設計原則（必読）
 
@@ -54,6 +56,77 @@ docs/nextjs-basic-principle/
 3. Providerパターン使用時
    → part_2_composition_pattern.md を読む
    → childrenでServer Componentsを受け取る設計
+```
+
+## 🎨 NEON NOIR デザインシステム
+
+> **重要**: UIコンポーネントのスタイリング時は必ず `docs/specs/frontend-redesign/design-spec.md` を参照すること
+
+### コンセプト
+
+**NEON NOIR** - インサイダーゲームの感情体験を増幅するダークテーマ × ネオンアクセント
+
+| 要素 | 説明 |
+|------|------|
+| **DARK BASE** | 紫がかった深い黒（純粋な黒ではない） |
+| **NEON ACCENTS** | Citizen=シアン、Insider=マゼンタ、Highlight=ゴールド |
+| **GLOW EFFECTS** | box-shadowによる発光エフェクト |
+| **DRAMATIC REVEALS** | 役職公開・結果発表での高インパクトアニメーション |
+
+### カラーシステム（OKLCH）
+
+```css
+/* 背景 */
+--bg-deep: oklch(0.12 0.02 280);      /* メイン背景 */
+--bg-surface: oklch(0.16 0.02 280);   /* カード背景 */
+--bg-elevated: oklch(0.20 0.02 280);  /* モーダル背景 */
+
+/* ネオンアクセント */
+--neon-cyan: oklch(0.85 0.20 195);    /* Citizen / Primary */
+--neon-magenta: oklch(0.70 0.25 350); /* Insider / Danger */
+--neon-gold: oklch(0.80 0.18 85);     /* Highlight / Warning */
+--neon-lime: oklch(0.85 0.22 130);    /* Success */
+--neon-red: oklch(0.65 0.25 25);      /* Error / Urgent */
+```
+
+### 参照タイミング
+
+| 状況 | 参照すべきセクション |
+|------|---------------------|
+| 色の選択で迷った時 | `design-spec.md` → Color System |
+| ボタンのバリアント追加時 | `design-spec.md` → Button |
+| カードのスタイリング時 | `design-spec.md` → Card |
+| アニメーション追加時 | `design-spec.md` → Animation System |
+| 役職公開画面の実装時 | `design-spec.md` → Role Reveal Screen |
+| 結果画面の実装時 | `design-spec.md` → Result Screen |
+
+### デザインIssue
+
+| Issue | Phase | 内容 |
+|-------|-------|------|
+| #91 | 1 | デザインシステム基盤（CSS変数、アニメーション、フォント） |
+| #92 | 2 | 基本UIコンポーネント（Button, Card, Input） |
+| #93 | 3 | 共有コンポーネント（Timer, Toast, Chat） |
+| #94 | 4 | ハイインパクト画面（役職公開、結果発表） |
+| #95 | 5 | フロー画面（名前入力、ロビー、待機室） |
+| #96 | 6 | インタラクション画面（質問、投票） |
+| #97 | 7 | ポリッシュ・QA |
+| #98 | - | Epic（全体概要） |
+
+### UI実装判断フロー
+
+```
+1. UIコンポーネント作成・修正時
+   → design-spec.md を読む
+   → 適切なカラー変数とバリアントを使用
+
+2. アニメーション追加時
+   → design-spec.md → Animation System を読む
+   → 定義済みのkeyframeとutilityクラスを使用
+
+3. 新しい画面実装時
+   → design-spec.md → Screen-by-Screen Specifications を読む
+   → ワイヤーフレームに従って実装
 ```
 
 ## 🎫 Issue駆動開発

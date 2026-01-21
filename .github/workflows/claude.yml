@@ -16,12 +16,10 @@ jobs:
       (github.event_name == 'issues' && github.event.assignee.login == 'claude-code-action[bot]')
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       pull-requests: write
       issues: write
     steps:
-      - uses: actions/checkout@v4
-
       - name: Setup MCP Servers
         run: |
           cat > /tmp/mcp-config.json << 'EOF'
@@ -33,11 +31,7 @@ jobs:
               },
               "context7": {
                 "command": "npx",
-                "args": ["-y", "@upstash/context7-mcp@latest"]
-              },
-              "serena": {
-                "command": "uvx",
-                "args": ["--from", "git+https://github.com/oraios/serena", "serena", "start-mcp-server"]
+                "args": ["-y", "@context7/mcp-server"]
               }
             }
           }
@@ -45,11 +39,9 @@ jobs:
 
       - uses: anthropics/claude-code-action@v1
         with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          base_branch: develop
-          show_full_output: true
           claude_args: |
             --mcp-config /tmp/mcp-config.json
-            --allowedTools mcp__sequential-thinking__sequentialthinking,mcp__context7__resolve-library-id,mcp__context7__get-library-docs,mcp__serena__list_dir,mcp__serena__find_file,mcp__serena__search_for_pattern,mcp__serena__get_symbols_overview,mcp__serena__find_symbol,mcp__serena__find_referencing_symbols,mcp__serena__replace_symbol_body,mcp__serena__insert_after_symbol,mcp__serena__insert_before_symbol,mcp__serena__rename_symbol,mcp__serena__write_memory,mcp__serena__read_memory,mcp__serena__list_memories,mcp__serena__delete_memory,mcp__serena__edit_memory,mcp__serena__check_onboarding_performed,mcp__serena__onboarding,mcp__serena__think_about_collected_information,mcp__serena__think_about_task_adherence,mcp__serena__think_about_whether_you_are_done,mcp__serena__initial_instructions,Bash(gh pr create:*),Bash(gh pr:*)
+            --allowedTools mcp__sequential-thinking__sequentialthinking,mcp__context7__resolve-library-id,mcp__context7__get-library-docs
             --model claude-opus-4-5-20251101
