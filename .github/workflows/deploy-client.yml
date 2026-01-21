@@ -43,7 +43,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy ./client/.vercel/output/static --project-name=online-quiz-client --commit-hash=${{ github.sha }} --commit-message="Deploy main (${{ github.sha }})" --compatibility-date=2024-09-23 --compatibility-flags=nodejs_compat
+          command: pages deploy ./client/.vercel/output/static --project-name=online-quiz-client --commit-hash=${{ github.sha }} --commit-message="Deploy main (${{ github.sha }})"
 
       - name: Deploy to Cloudflare Pages (Development)
         if: github.ref == 'refs/heads/develop'
@@ -51,4 +51,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy ./client/.vercel/output/static --project-name=online-quiz-client-dev --commit-hash=${{ github.sha }} --commit-message="Deploy develop (${{ github.sha }})" --compatibility-date=2024-09-23 --compatibility-flags=nodejs_compat
+          command: pages deploy ./client/.vercel/output/static --project-name=online-quiz-client-dev --commit-hash=${{ github.sha }} --commit-message="Deploy develop (${{ github.sha }})"
