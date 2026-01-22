@@ -208,7 +208,7 @@ export function RoomPhaseControllerContainer() {
       </main>
 
       {/* サイドバー: チャットパネル */}
-      <aside className="w-80 border-l bg-background">
+      <aside className="w-80 border-l border-white/20 bg-bg-surface">
         <ChatPanelContainer />
       </aside>
     </div>

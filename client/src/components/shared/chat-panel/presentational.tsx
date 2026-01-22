@@ -57,7 +57,7 @@ export function ChatPanelPresentation({
   }
 
   return (
-    <div className="flex flex-col h-full bg-bg-surface/50 backdrop-blur-sm rounded-lg">
+    <div className="flex flex-col h-full bg-bg-surface/80 backdrop-blur-sm rounded-lg border border-white/15">
       {/* メッセージリスト */}
       <div
         role="log"
@@ -74,7 +74,7 @@ export function ChatPanelPresentation({
               data-own={own}
               className={`flex flex-col animate-fade-in-up ${own ? 'items-end' : 'items-start'}`}
             >
-              <span className="text-xs text-text-muted mb-1">
+              <span className="text-sm text-text-secondary mb-2">
                 {message.nickName}
               </span>
               <div
@@ -83,8 +83,8 @@ export function ChatPanelPresentation({
                   backdrop-blur-sm
                   ${
                     own
-                      ? 'bg-gradient-to-r from-neon-cyan/20 to-neon-cyan/10 border border-neon-cyan/30 text-text-primary'
-                      : 'bg-bg-elevated/80 border border-white/10 text-text-primary'
+                      ? 'bg-gradient-to-r from-neon-cyan/30 to-neon-cyan/20 border border-neon-cyan/40 text-text-primary shadow-[0_0_15px_var(--glow-cyan)]'
+                      : 'bg-bg-elevated/90 border border-white/20 text-text-primary'
                   }
                 `}
               >
