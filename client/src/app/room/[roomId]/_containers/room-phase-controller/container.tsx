@@ -203,7 +203,7 @@ export function RoomPhaseControllerContainer() {
   return (
     <div className="flex h-screen">
       {/* メインコンテンツ */}
-      <main className="flex-1 overflow-auto p-4">
+      <main className="flex-1 overflow-auto p-4 flex items-center justify-center">
         {renderPhaseComponent()}
       </main>
 
